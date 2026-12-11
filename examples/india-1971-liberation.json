@@ -1,0 +1,76 @@
+{
+  "aspect": "9:16",
+  "duration": 120,
+  "basemap": "satellite",
+  "camera": "fly",
+  "effects": {
+    "vignette": 0.42,
+    "borders": true,
+    "warGrade": "dusk",
+    "warGradeStrength": 0.22
+  },
+  "highlights": [
+    { "country": "Bangladesh", "style": "outline", "color": "#ff3b30", "label": false, "start": 0.5 },
+    { "country": "Pakistan", "style": "outline", "color": "#ffb02e", "label": "PAKISTAN", "labelSize": 0.85, "start": 30 },
+    { "country": "India", "style": "highlight", "color": "#ff9933", "label": "INDIA", "labelSize": 0.9, "start": 60 },
+    { "country": "Bangladesh", "style": "flag", "label": "BANGLADESH", "labelSize": 0.75, "start": 90 }
+  ],
+  "war": [
+    { "type": "zone", "at": [90.4, 23.8], "r": 1.4, "color": "#ff3b30", "in": 2, "out": 28, "label": "OP SEARCHLIGHT" },
+    { "type": "explosion", "at": [90.4, 23.8], "size": 1.1, "in": 4 },
+    { "type": "arrow", "path": [[90.2, 23.8], [88.3, 22.8]], "color": "#ff9933", "width": 11, "in": 8, "dur": 3, "out": 28, "label": "REFUGEE CRISIS" },
+    { "type": "arrow", "path": [[91.0, 24.4], [91.6, 25.4]], "color": "#ff9933", "width": 10, "in": 10, "dur": 3, "out": 28 },
+    { "type": "frontline", "path": [[88.5, 25.0], [88.9, 23.2], [91.3, 23.8], [92.1, 24.9]], "color": "#39d353", "side": "right", "in": 16, "dur": 4, "out": 28, "label": "MUKTI BAHINI" },
+
+    { "type": "jet", "variant": "fighter", "count": 2, "path": [[72.5, 32.8], [74.8, 31.6], [75.6, 32.3]], "in": 31, "dur": 7, "strike": { "to": [74.8, 31.6], "at": 0.6 }, "label": "DEC 3 AIRSTRIKE" },
+    { "type": "jet", "variant": "fighter", "count": 2, "path": [[73.0, 33.6], [74.8, 34.1]], "in": 33, "dur": 6, "strike": { "to": [74.8, 34.1], "at": 0.7 } },
+    { "type": "unit", "variant": "tank", "path": [[69.2, 27.6], [70.1, 27.5]], "in": 39, "dur": 9, "out": 53, "label": "LONGEWALA" },
+    { "type": "target", "at": [70.1, 27.5], "in": 41, "out": 52 },
+    { "type": "jet", "variant": "fighter", "count": 3, "path": [[71.2, 26.6], [70.1, 27.5], [69.4, 28.1]], "in": 44, "dur": 7, "strike": { "to": [70.1, 27.5], "at": 0.55 }, "label": "IAF HUNTERS" },
+
+    { "type": "unit", "variant": "ship", "path": [[68.8, 22.8], [67.8, 24.0], [67.2, 24.6]], "in": 54, "dur": 10, "out": 64, "label": "OP TRIDENT" },
+    { "type": "missile", "from": [67.6, 24.1], "to": [67.0, 24.8], "in": 57, "dur": 2.5, "label": "KARACHI RAID" },
+    { "type": "missile", "from": [67.4, 24.3], "to": [67.0, 24.85], "in": 59, "dur": 2.5 },
+
+    { "type": "radar", "at": [88.4, 22.6], "r": 2.3, "blips": [[90.4, 23.8], [91.8, 22.3]], "in": 65, "out": 118 },
+    { "type": "unit", "variant": "ship", "path": [[86.5, 18.5], [89.2, 20.4], [91.2, 21.6]], "in": 66, "dur": 22, "out": 118, "label": "INS VIKRANT" },
+    { "type": "jet", "variant": "fighter", "count": 2, "path": [[89.2, 20.4], [91.8, 22.3], [91.2, 23.4]], "in": 70, "dur": 8, "strike": { "to": [91.8, 22.3], "at": 0.55 } },
+    { "type": "arrow", "path": [[88.5, 23.2], [89.6, 23.6], [90.4, 23.8]], "color": "#39d353", "width": 12, "in": 72, "dur": 6, "out": 104 },
+    { "type": "arrow", "path": [[91.6, 25.0], [91.0, 24.4], [90.4, 23.8]], "color": "#39d353", "width": 12, "in": 75, "dur": 6, "out": 104 },
+    { "type": "arrow", "path": [[91.4, 23.6], [90.9, 23.7], [90.4, 23.8]], "color": "#39d353", "width": 12, "in": 78, "dur": 5, "out": 104 },
+    { "type": "unit", "variant": "tank", "path": [[88.6, 23.1], [89.8, 23.6]], "in": 74, "dur": 16, "out": 103 },
+    { "type": "unit", "variant": "artillery", "path": [[91.5, 23.7], [90.8, 23.8]], "in": 76, "dur": 15, "out": 103 },
+
+    { "type": "jet", "variant": "bomber", "path": [[88.4, 25.2], [89.9, 24.2], [90.6, 23.6]], "in": 84, "dur": 8, "strike": { "to": [90.4, 23.8], "at": 0.65 }, "label": "TANGAIL AIRDROP" },
+    { "type": "target", "at": [90.4, 23.8], "in": 92, "out": 103 },
+    { "type": "explosion", "at": [90.4, 23.8], "size": 1.2, "in": 96 },
+    { "type": "zone", "at": [90.4, 23.8], "r": 1.4, "color": "#39d353", "in": 104, "out": 120 }
+  ],
+  "titles": [
+    { "text": "1971: Birth of a Nation", "x": 0.5, "y": 0.11, "size": 76, "glow": "#ff3b30", "in": 0.5, "out": 14 },
+    { "text": "10 Million Refugees", "x": 0.5, "y": 0.11, "size": 80, "glow": "#ff9933", "in": 15, "out": 29 },
+    { "text": "Dec 3: War Begins", "x": 0.5, "y": 0.11, "size": 82, "glow": "#ffb02e", "in": 30, "out": 43 },
+    { "text": "Longewala & Trident", "x": 0.5, "y": 0.11, "size": 76, "glow": "#35d6ff", "in": 44, "out": 63 },
+    { "text": "Multi-Front Offensive", "x": 0.5, "y": 0.11, "size": 76, "glow": "#39d353", "in": 64, "out": 89 },
+    { "text": "Dec 16, 1971: Vijay Diwas", "x": 0.5, "y": 0.11, "size": 74, "glow": "#39d353", "in": 90, "out": 119.5 }
+  ],
+  "counters": [
+    { "value": 10, "suffix": " Million", "after": "refugees fled to India", "x": 0.5, "y": 0.19, "size": 88, "glow": "#ff9933", "dur": 1.5, "in": 16, "out": 28 },
+    { "value": 13, "suffix": " Days", "after": "decisive military campaign", "x": 0.5, "y": 0.19, "size": 92, "glow": "#35d6ff", "dur": 1.2, "in": 66, "out": 88 },
+    { "value": 93000, "after": "troops surrendered in Dhaka", "x": 0.5, "y": 0.19, "size": 100, "glow": "#39d353", "dur": 2.0, "in": 102, "out": 119.5 }
+  ],
+  "captions": [
+    [0.5, 9.0, "In March 1971, a military crackdown began in East Pakistan under Operation Searchlight"],
+    [9.5, 19.0, "Ten million refugees crossed into India, creating a massive humanitarian crisis"],
+    [19.5, 29.5, "India began training and equipping the Bengali resistance forces, the Mukti Bahini"],
+    [30.5, 41.0, "On December 3, Pakistan launched surprise airstrikes on Indian airbases under Chengiz Khan"],
+    [41.5, 52.5, "At Longewala, Indian defenders and Air Force Hunters halted a major armored assault"],
+    [53.0, 63.5, "In Operation Trident, Indian Navy missile boats struck Karachi harbor on December 4"],
+    [64.0, 74.5, "India formally recognized Bangladesh and launched a coordinated multi-front eastern offensive"],
+    [75.0, 84.5, "Army columns, armor, and INS Vikrant closed off every land and sea escape route"],
+    [85.0, 96.0, "On December 11, the Tangail airdrop trapped Pakistani forces retreating toward Dhaka"],
+    [96.5, 108.0, "Surrounded in Dhaka, Eastern Command collapsed after just thirteen days of war"],
+    [108.5, 119.5, "On December 16, 1971, 93,000 troops surrendered, liberating Bangladesh"]
+  ],
+  "source": "Source: Official 1971 War Histories & Dhaka Instrument of Surrender"
+}

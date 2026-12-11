@@ -951,7 +951,8 @@ function drawOverlays(t) {
   }
   if (S.source) {
     ctx.save(); ctx.globalAlpha = 0.75;
-    glowText(S.source, W / 2, H * 0.945, 24, { weight: 600 });
+    const hasTicker = (S.war || []).some((e) => e.type === 'banner' && e.style === 'ticker');
+    glowText(S.source, W / 2, H * (hasTicker ? 0.885 : 0.945), 22, { weight: 600 });
     ctx.restore();
   }
 }

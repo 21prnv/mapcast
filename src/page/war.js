@@ -9,7 +9,7 @@
 
 export const WAR_TYPES = ['missile', 'explosion', 'jet', 'arrow', 'unit', 'radar', 'target', 'zone', 'frontline', 'banner'];
 export const JET_VARIANTS = ['fighter', 'bomber', 'drone', 'heli'];
-export const UNIT_VARIANTS = ['ship', 'tank', 'sub'];
+export const UNIT_VARIANTS = ['ship', 'tank', 'sub', 'artillery'];
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -321,13 +321,21 @@ function drawExplosion(ctx, ev, t, U, project) {
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
-  // Shock rings
-  for (const [delay, mult, lw] of [[0, 1.9, 5], [0.12, 1.35, 3]]) {
-    const p = clamp01((age - delay) / (life * 0.65));
+  // Shock rings (extra Mach-stem ring for nuke)
+  const rings = ev.nuke ? [[0, 2.8, 7], [0.1, 2.0, 5], [0.22, 1.4, 3]] : [[0, 1.9, 5], [0.12, 1.35, 3]];
+  for (const [delay, mult, lw] of rings) {
+    const p = clamp01((age - delay) / (life * (ev.nuke ? 0.95 : 0.65)));
     if (p <= 0 || p >= 1) continue;
     ctx.strokeStyle = `rgba(255,${Math.round(220 - 80 * p)},${Math.round(170 - 100 * p)},${(1 - p) * 0.85})`;
     ctx.lineWidth = lerp(lw, 0.8, p) * U;
     ctx.beginPath(); ctx.ellipse(x, y, R * mult * easeOut(p), R * mult * easeOut(p) * 0.82, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  if (ev.nuke && age < life * 2.2) {
+    const mp = clamp01(age / (life * 2.0));
+    const capY = y - R * 0.9 * easeOut(mp), capR = R * (0.45 + 0.65 * easeOut(mp));
+    const ma = 0.75 * Math.sin(Math.PI * Math.min(1, mp * 1.05));
+    ctx.fillStyle = `rgba(255,140,40,${ma * 0.45})`;
+    ctx.beginPath(); ctx.ellipse(x, capY, capR, capR * 0.62, 0, 0, Math.PI * 2); ctx.fill();
   }
   // Sparks / debris
   const n = ev.air ? 22 : 42;
@@ -382,13 +390,14 @@ function drawAircraft(ctx, variant, L, color, t, roll, seed) {
     ctx.fillStyle = '#2a3038';
     ctx.fillRect(-46, -1.6, 40, 3.2);
     ctx.beginPath(); ctx.moveTo(-46, 0); ctx.lineTo(-54, -9); ctx.lineTo(-50, -9); ctx.lineTo(-42, 0); ctx.fill();
+    ctx.fillStyle = '#3c444f'; ctx.fillRect(-6, -15, 5, 30); // weapon stub wings
     ctx.fillStyle = color;
     ctx.beginPath(); ctx.ellipse(0, 0, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = 'rgba(90,170,255,0.8)';
+    ctx.fillStyle = 'rgba(90,170,255,0.85)';
     ctx.beginPath(); ctx.ellipse(14, 0, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save();
-    ctx.globalAlpha = 0.18; ctx.fillStyle = '#cfd8e3';
+    ctx.globalAlpha = 0.22; ctx.fillStyle = '#cfd8e3';
     ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 0.85; ctx.strokeStyle = '#1a1f26'; ctx.lineWidth = 3; ctx.lineCap = 'round';
     ctx.rotate(t * 28 + seed);
@@ -398,26 +407,39 @@ function drawAircraft(ctx, variant, L, color, t, roll, seed) {
     return;
   }
   const poly = SHAPES[variant] || SHAPES.fighter;
-  // Afterburner
+  // Afterburner with Mach shock diamonds
   const flick = 0.8 + Math.sin(t * 70 + seed * 3) * 0.2 + Math.sin(t * 31) * 0.1;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const tailX = variant === 'bomber' ? -38 : variant === 'drone' ? -36 : -52;
   const offs = variant === 'fighter' || variant === 'bomber' ? [-3.5, 3.5] : [0];
   for (const oy of offs) {
-    const len = (variant === 'drone' ? 8 : 34) * flick;
+    const len = (variant === 'drone' ? 10 : 38) * flick;
     const g = ctx.createLinearGradient(tailX, 0, tailX - len, 0);
-    g.addColorStop(0, 'rgba(190,225,255,0.95)'); g.addColorStop(0.3, 'rgba(255,170,60,0.75)'); g.addColorStop(1, 'rgba(255,90,0,0)');
+    g.addColorStop(0, 'rgba(200,235,255,0.98)'); g.addColorStop(0.35, 'rgba(255,175,65,0.8)'); g.addColorStop(1, 'rgba(255,90,0,0)');
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(tailX, oy - 2.6); ctx.lineTo(tailX - len, oy); ctx.lineTo(tailX, oy + 2.6); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(tailX, oy - 2.8); ctx.lineTo(tailX - len, oy); ctx.lineTo(tailX, oy + 2.8); ctx.fill();
+    if (variant === 'fighter') {
+      ctx.fillStyle = 'rgba(220,245,255,0.8)';
+      for (const d of [0.28, 0.56]) { ctx.beginPath(); ctx.ellipse(tailX - len * d, oy, 2.5, 1.2, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
   }
   ctx.restore();
   shadePoly(ctx, poly, color);
-  // Canopy and panel lines
-  ctx.fillStyle = 'rgba(70,150,255,0.85)';
+  // Canopy, metallic spine highlight, wing seams & navigation lights
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.beginPath(); ctx.ellipse(4, 0, 32, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(70,150,255,0.88)';
   ctx.beginPath(); ctx.ellipse(variant === 'bomber' ? 14 : 24, 0, variant === 'bomber' ? 7 : 9, 2.7, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-40, 0); ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,0.32)'; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-40, 0);
+  if (variant === 'fighter') { ctx.moveTo(2, 26); ctx.lineTo(-16, 12); ctx.moveTo(2, -26); ctx.lineTo(-16, -12); }
+  ctx.stroke();
+  if (variant === 'fighter' || variant === 'bomber') {
+    const wy = variant === 'bomber' ? 50 : 38, wx = variant === 'bomber' ? -9 : -17;
+    ctx.fillStyle = 'rgba(255,60,60,0.9)'; ctx.beginPath(); ctx.arc(wx, -wy, 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(60,255,110,0.9)'; ctx.beginPath(); ctx.arc(wx, wy, 1.7, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -511,15 +533,15 @@ function drawUnit(ctx, ev, t, U, project) {
   ctx.save();
   ctx.globalAlpha = a;
   const moving = p > 0.001 && p < 0.999;
-  if (variant !== 'tank' || moving) {
+  if (variant !== 'tank' && variant !== 'artillery' || moving) {
     const N = 20, len = Math.min(s, L * 4.5);
     ctx.lineCap = 'round';
     for (let n = 0; n < N; n++) {
       const f0 = n / N, f1 = (n + 1) / N;
       if (s - len * (1 - f1) < 0) continue;
       const q0 = sm.at(s - len * (1 - f0)), q1 = sm.at(s - len * (1 - f1));
-      ctx.strokeStyle = variant === 'tank' ? `rgba(150,125,90,${0.28 * f1})` : `rgba(255,255,255,${(variant === 'sub' ? 0.16 : 0.4) * f1})`;
-      ctx.lineWidth = (variant === 'tank' ? 3 : 2 + (1 - f1) * 7) * U;
+      ctx.strokeStyle = (variant === 'tank' || variant === 'artillery') ? `rgba(150,125,90,${0.28 * f1})` : `rgba(255,255,255,${(variant === 'sub' ? 0.16 : 0.4) * f1})`;
+      ctx.lineWidth = ((variant === 'tank' || variant === 'artillery') ? 3 : 2 + (1 - f1) * 7) * U;
       ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke();
     }
   }
@@ -530,11 +552,14 @@ function drawUnit(ctx, ev, t, U, project) {
   const k = L / 62;
   ctx.scale(k, k);
   if (variant === 'ship') {
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(31, 0); ctx.lineTo(-22, -16); ctx.moveTo(31, 0); ctx.lineTo(-22, 16); ctx.stroke(); // bow wake
     ctx.fillStyle = '#5b6674';
     ctx.beginPath(); ctx.moveTo(31, 0); ctx.lineTo(20, 7); ctx.lineTo(-27, 7); ctx.lineTo(-31, 4); ctx.lineTo(-31, -4); ctx.lineTo(-27, -7); ctx.lineTo(20, -7); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.9; ctx.stroke();
     ctx.fillStyle = '#7f8b9a'; ctx.fillRect(-14, -4.2, 16, 8.4);
     ctx.fillStyle = '#434c58'; ctx.fillRect(-6, -2.6, 7, 5.2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(-22, 0, 4.2, 0, Math.PI * 2); ctx.stroke(); // helipad
     ctx.beginPath(); ctx.arc(14, 0, 3.2, 0, Math.PI * 2); ctx.fillStyle = '#3a424d'; ctx.fill();
     ctx.strokeStyle = '#2d343d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(24, 0); ctx.stroke();
     ctx.fillStyle = accent; ctx.fillRect(-26, -1.2, 8, 2.4);
@@ -542,6 +567,13 @@ function drawUnit(ctx, ev, t, U, project) {
     ctx.fillStyle = '#1b2129';
     ctx.beginPath(); ctx.ellipse(0, 0, 32, 5.2, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#2b333e'; ctx.fillRect(-4, -3, 12, 6);
+  } else if (variant === 'artillery') {
+    ctx.fillStyle = '#302b22'; ctx.fillRect(-20, -12, 40, 4.5); ctx.fillRect(-20, 7.5, 40, 4.5);
+    ctx.fillStyle = '#c2a878'; ctx.beginPath(); ctx.roundRect(-19, -8.5, 38, 17, 3); ctx.fill();
+    ctx.fillStyle = '#9c8459'; ctx.beginPath(); ctx.roundRect(-17, -6.5, 18, 13, 2); ctx.fill(); // rear turret
+    ctx.strokeStyle = '#6f5b3a'; ctx.lineWidth = 3.2; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(36, 0); ctx.stroke();
+    ctx.fillStyle = '#57462a'; ctx.fillRect(34, -2.2, 4, 4.4); // muzzle brake
+    ctx.fillStyle = accent; ctx.fillRect(-15, -2, 4, 4);
   } else {
     ctx.fillStyle = '#2b2f26'; ctx.fillRect(-20, -13, 40, 5); ctx.fillRect(-20, 8, 40, 5);
     ctx.fillStyle = '#5d6b46'; ctx.beginPath(); ctx.roundRect(-19, -9, 38, 18, 3); ctx.fill();
@@ -922,10 +954,10 @@ export function drawWarGrade(ctx, W, H, mode, strength = 0.6) {
 /** One-line field reference per event type (used by the schema descriptions and the studio). */
 export const WAR_DOC = {
   missile: 'from/to [lon,lat]; dur; arc; trail; color; size; intercept:{from,at}; impact:false',
-  explosion: 'at [lon,lat]; size; air; color; scorch',
+  explosion: 'at [lon,lat]; size; air; nuke; color; scorch',
   jet: 'path [[lon,lat],...]; variant fighter|bomber|drone|heli; count; size; contrail; strike:{to,at}',
   arrow: 'path; color; width; label; out',
-  unit: 'path; variant ship|tank|sub; color; size',
+  unit: 'path; variant ship|tank|sub|artillery; color; size',
   radar: 'at; r (degrees); blips; speed',
   target: 'at; label; out',
   zone: 'at+r (degrees) or poly; color; label',

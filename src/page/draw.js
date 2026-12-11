@@ -1,6 +1,8 @@
 // Runs inside headless Chromium. Node calls mapcast.init(payload) once, then mapcast.draw(t) per frame.
 // Coordinates are Web Mercator pixels at zoom 0 (the whole world is 256 units wide).
 
+import { drawWar, drawWarScreen, drawWarGrade, drawHud, warCamera } from './war.js';
+
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
@@ -930,7 +932,7 @@ function drawOverlays(t) {
   if (S.captions && S.captions.length) {
     for (const [t0, t1, text] of S.captions) {
       if (t < t0 || t >= t1) continue;
-      const words = text.split(/s+/), n = 3, chunks = [];
+      const words = text.split(/\s+/), n = 3, chunks = [];
       for (let i = 0; i < words.length; i += n) chunks.push(words.slice(i, i + n));
       if (chunks.length > 1 && chunks[chunks.length - 1].length === 1) chunks[chunks.length - 2].push(...chunks.pop());
       let w = 0;
@@ -954,14 +956,43 @@ function drawOverlays(t) {
   }
 }
 
+// Screen position of a [lon, lat] under the current flat camera (the war layer anchors everything to the map).
+const warProject = ([lon, lat]) => {
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+  const [x, y] = toScreen([((lon + 180) / 360) * 256, mercY(Math.max(-85, Math.min(85, lat)))]);
+  return [x, y];
+};
+
+const coordsText = () => {
+  const lon = (cam.cx / 256) * 360 - 180;
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * cam.cy) / 256))) * 180) / Math.PI;
+  return `${Math.abs(lat).toFixed(2)}\u00b0${lat >= 0 ? 'N' : 'S'}  ${Math.abs(lon).toFixed(2)}\u00b0${lon >= 0 ? 'E' : 'W'}`;
+};
+
+// Explosions shake the whole frame: redraw a snapshot of it, nudged.
+function applyShake(fx) {
+  if (Math.abs(fx.dx) + Math.abs(fx.dy) < 0.15) return;
+  const [snap, sctx] = pooled('shake');
+  sctx.drawImage(canvas, 0, 0);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(snap, fx.dx, fx.dy);
+  ctx.restore();
+}
+
 function draw(t) {
   cam = camera(t);
   layers = new Map();
   const g = cameraPlan.globe?.at(t);
+  const fx = warCamera(S.war, t, W, H);
   if (g && g.alpha >= 1) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawGlobe(g);
     drawVignette(S.effects.vignette);
+    drawOverlays(t); // titles, counters and captions also play during the dive
     return;
   }
   drawFlat(t);
@@ -973,7 +1004,12 @@ function draw(t) {
     ctx.drawImage(paperTexture, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
   }
+  if (S.war?.length) drawWar(ctx, S.war, t, W, H, warProject);
   drawVignette(S.effects.vignette);
+  drawWarGrade(ctx, W, H, S.effects.warGrade, S.effects.warGradeStrength);
+  applyShake(fx);
+  drawWarScreen(ctx, fx, W, H);
+  if (S.effects.hud) drawHud(ctx, W, H, t, { ...S.effects.hud, coords: coordsText() });
   drawOverlays(t);
 }
 

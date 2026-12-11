@@ -1,8 +1,11 @@
+import { WAR_TYPES } from './page/war.js';
+
 // Scene format: what an AI (or a person) writes. Everything except `highlights` (or `data`) is optional.
 
 export const STYLES = ['solid', 'highlight', 'outline', 'flag'];
 export const MOVES = ['push-in', 'zoom-in', 'static', 'fly', 'globe'];
 export const GRADES = ['natural', 'muted', 'mono'];
+export const WAR_GRADES = ['none', 'nv', 'dusk', 'cold'];
 export const LABEL_ANIMS = ['rise', 'type', 'spread', 'slide', 'pop'];
 export const SCHEMES = {
   reds: ['#fde0d6', '#a50f15'],
@@ -141,6 +144,10 @@ export function normalizeScene(input) {
       grid: grid && { step: grid.step ?? null, color: color(grid.color, paper ? '#5a4630' : '#bcd8ff'), opacity: grid.opacity ?? 0.28 },
       // Neighbouring borders give context: always useful on paper and for states/provinces.
       borders: effects.borders ?? (paper || highlights.some((h) => h.region)),
+      // Tactical HUD (corner brackets, REC light, timecode, coordinates) and a night-vision / dusk / cold grade.
+      hud: effects.hud ? (effects.hud === true ? {} : effects.hud) : null,
+      warGrade: oneOf(effects.warGrade ?? 'none', WAR_GRADES, 'effects.warGrade'),
+      warGradeStrength: effects.warGradeStrength ?? 0.6,
     },
     legend: fromData?.legend ?? null,
     highlights,
@@ -154,5 +161,9 @@ export function normalizeScene(input) {
     rings: Array.isArray(input.rings) ? input.rings : [],
     pulses: Array.isArray(input.pulses) ? input.pulses : [],
     arrows: Array.isArray(input.arrows) ? input.arrows : [],
+    war: (Array.isArray(input.war) ? input.war : []).map((e, i) => {
+      if (!e || !WAR_TYPES.includes(e.type)) fail(`war[${i}].type must be one of ${WAR_TYPES.join(', ')}`);
+      return e;
+    }),
   };
 }

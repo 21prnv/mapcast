@@ -157,9 +157,11 @@ export async function render(sceneInput, out, { at, onProgress, previewWidth } =
         : hasNvenc
           ? ['-c:v', 'h264_nvenc', '-pix_fmt', 'yuv420p', '-cq', '18', '-preset', 'p6', '-movflags', '+faststart']
           : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart'];
-      const { proc, done } = ffmpeg(['-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(payload.fps), '-i', '-', ...codec, out]);
+      // An optional soundtrack is muxed into .mp4 and cut to the video length.
+      const audio = ext === '.mp4' && payload.audio ? ['-i', payload.audio, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-map', '0:v', '-map', '1:a'] : [];
+      const { proc, done } = ffmpeg(['-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(payload.fps), '-i', '-', ...audio, ...codec, out]);
       const total = Math.round(payload.duration * payload.fps);
-      const workers = total >= 16 ? Math.min(3, Math.max(1, os.cpus().length)) : 1;
+      const workers = total >= 16 ? Math.min(4, Math.max(1, os.cpus().length)) : 1;
       const extra = [];
       try {
         for (let w = 1; w < workers; w++) extra.push(await openPage(payload));

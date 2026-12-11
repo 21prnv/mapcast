@@ -1,8 +1,60 @@
 // JSON Schema for a scene. Served to AI tools (MCP inputSchema, `mapcast schema`) so they know every option.
 // normalizeScene() in scene.js is the source of truth for defaults and validation; keep the two in step.
-import { GRADES, LABEL_ANIMS, MOVES, SCHEMES, STYLES } from './scene.js';
+import { GRADES, LABEL_ANIMS, MOVES, SCHEMES, STYLES, WAR_GRADES } from './scene.js';
+import { JET_VARIANTS, UNIT_VARIANTS, WAR_DOC, WAR_TYPES } from './page/war.js';
 
 const colorProp = (description) => ({ type: 'string', description: `${description} Any CSS colour ("#c8102e", "rgb(...)") or a name: red, crimson, yellow, gold, orange, green, teal, blue, navy, purple, pink, white, black.` });
+
+
+const lonlat = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[longitude, latitude]' };
+const time = (d) => ({ type: 'number', minimum: 0, description: d });
+const unit01 = { type: 'number', minimum: 0, maximum: 1 };
+
+const overlayTime = { in: time('Second the element appears.'), out: time('Second it disappears. Default: stays.') };
+
+const warEvent = {
+  type: 'object',
+  required: ['type'],
+  additionalProperties: false,
+  description: 'One war/tactical animation anchored to the map. ' + Object.entries(WAR_DOC).map(([k, v]) => `${k}: ${v}`).join(' | '),
+  properties: {
+    type: { type: 'string', enum: WAR_TYPES },
+    in: time('Second it starts. Default 0.'),
+    dur: { type: 'number', exclusiveMinimum: 0, description: 'Seconds it runs (missile flight, jet or unit travel, arrow growth). Defaults: missile 2, jet 5, unit 5, arrow 2.' },
+    out: time('Second it disappears (arrows, zones, radar, targets, banners).'),
+    from: lonlat, to: lonlat, at: lonlat,
+    path: { type: 'array', items: lonlat, minItems: 2, description: 'Route for jet, arrow, unit and frontline.' },
+    poly: { type: 'array', items: lonlat, minItems: 3, description: 'zone polygon.' },
+    r: { type: 'number', description: 'Radius in degrees of latitude (radar, zone).' },
+    color: colorProp('Accent colour.'),
+    label: { type: 'string', description: 'Small callout shown with the event.' },
+    size: { type: 'number', minimum: 0.1, maximum: 6, description: 'Scale. Default 1.' },
+    arc: { type: 'number', minimum: 0, maximum: 1, description: 'missile: height of the flight arc relative to its length. Default 0.28.' },
+    trail: { type: 'number', minimum: 0, description: 'missile: seconds of exhaust trail. Default 0.55.' },
+    impact: { type: 'boolean', description: 'missile: false for no explosion at the target.' },
+    intercept: { type: 'object', additionalProperties: false, required: ['from'], description: 'missile: an interceptor launched from `from` destroys it in the air at fraction `at` of its flight.', properties: { from: lonlat, at: unit01, dur: { type: 'number' }, color: colorProp('Interceptor colour.'), label: { type: 'string' } } },
+    air: { type: 'boolean', description: 'explosion: small airburst without ground scorch.' },
+    scorch: { type: 'boolean', description: 'explosion: leave a dark burn mark. Default true.' },
+    shake: { type: 'boolean', description: 'explosion: shake the frame. Default true.' },
+    variant: { type: 'string', enum: [...JET_VARIANTS, ...UNIT_VARIANTS], description: 'jet: fighter, bomber, drone, heli. unit: ship, tank, sub.' },
+    count: { type: 'integer', minimum: 1, maximum: 9, description: 'jet: aircraft in the formation.' },
+    contrail: { type: 'boolean', description: 'jet: draw vapour trails. Default true.' },
+    strike: { anyOf: [{ type: 'object' }, { type: 'array', items: { type: 'object' } }], description: 'jet: fires a missile at { to: [lon,lat], at: 0..1 along the route }, with impact.' },
+    width: { type: 'number', description: 'arrow: thickness in pixels at 1080p. Default 15.' },
+    side: { type: 'string', enum: ['left', 'right'], description: 'frontline: which side the teeth face.' },
+    blips: { type: 'array', items: lonlat, description: 'radar: contacts that light up as the sweep passes.' },
+    speed: { type: 'number', description: 'radar sweep speed in radians per second.' },
+    text: { type: 'string', description: 'banner text.' }, sub: { type: 'string', description: 'banner second box.' },
+    style: { type: 'string', enum: ['breaking', 'ticker'], description: 'banner style.' },
+    siren: { type: 'boolean', description: 'banner: pulse a red alarm glow while visible.' },
+    tag: { type: 'string', description: 'ticker tag, default LIVE.' },
+    y: { type: 'number', description: 'banner vertical position 0..1.' },
+  },
+};
+
+const titleItem = { type: 'object', required: ['text'], additionalProperties: false, properties: { text: { type: 'string' }, x: unit01, y: unit01, size: { type: 'number' }, glow: colorProp('Glow colour.'), color: colorProp('Text colour.'), ...overlayTime } };
+const counterItem = { type: 'object', required: ['value'], additionalProperties: false, properties: { value: { type: 'number' }, from: { type: 'number' }, prefix: { type: 'string' }, suffix: { type: 'string' }, before: { type: 'string' }, after: { type: 'string' }, decimals: { type: 'integer', minimum: 0, maximum: 6 }, dur: { type: 'number' }, x: unit01, y: unit01, size: { type: 'number' }, glow: colorProp('Glow colour.'), color: colorProp('Text colour.'), ...overlayTime } };
+const pointItem = (extra) => ({ type: 'object', additionalProperties: false, properties: { x: unit01, y: unit01, color: colorProp('Colour.'), ...extra, ...overlayTime } });
 
 const highlight = {
   type: 'object',
@@ -83,6 +135,16 @@ export const sceneSchema = {
       description: 'push-in (default, slow drift closer), zoom-in (from a wide view down to the country), globe (spinning 3D Earth that dives down onto the country), fly (visit each highlight in order, flying between them), static.',
     },
     style: { type: 'string', enum: STYLES, description: 'Default style for every highlight.' },
+    titles: { type: 'array', items: titleItem, description: 'Big glowing titles, each shown between "in" and "out" seconds. x and y are 0..1 of the frame.' },
+    counters: { type: 'array', items: counterItem, description: 'Number counters that count up with an optional prefix, suffix and caption.' },
+    captions: { type: 'array', items: { type: 'array', prefixItems: [{ type: 'number' }, { type: 'number' }, { type: 'string' }], minItems: 3, maxItems: 3 }, description: 'Subtitles: [start, end, "text"], shown three words at a time.' },
+    source: { type: 'string', description: 'Credit line along the bottom of the frame.' },
+    audio: { type: 'string', description: 'Path to an audio file muxed into .mp4 output (trimmed to the video length).' },
+    grades: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { mode: { type: 'string', enum: ['dark', 'cold', 'warm'] }, strength: unit01, ...overlayTime } }, description: 'Timed colour washes over the whole frame.' },
+    icons: { type: 'array', items: pointItem({ emoji: { type: 'string' }, size: { type: 'number' }, rot: { type: 'number' }, spin: { type: 'number' }, bob: { type: 'number' } }), description: 'Emoji placed on the frame.' },
+    rings: { type: 'array', items: pointItem({ r: { type: 'number' }, width: { type: 'number' }, dur: { type: 'number' } }), description: 'Hand-drawn ellipse circling something on the frame.' },
+    pulses: { type: 'array', items: pointItem({ r: { type: 'number' }, speed: { type: 'number' } }), description: 'Radar-style pulse on the frame.' },
+    war: { type: 'array', items: warEvent, description: 'War and tactical animation: missiles, explosions, fighter jets, bombers, drones, helicopters, ships, tanks, attack arrows, front lines, radar, target locks, no-fly zones and breaking banners. Anchored to [lon, lat].' },
     labelAnim: { type: 'string', enum: LABEL_ANIMS, description: 'Default label animation for every highlight.' },
     effects: {
       type: 'object', additionalProperties: false,
@@ -98,6 +160,9 @@ export const sceneSchema = {
           description: 'Latitude/longitude grid drawn over the sea only.',
         },
         borders: { type: 'boolean', description: 'Thin borders of neighbouring countries. Default on for paper, off otherwise.' },
+        hud: { anyOf: [{ type: 'boolean' }, { type: 'object', additionalProperties: false, properties: { title: { type: 'string' }, subtitle: { type: 'string' }, color: colorProp('HUD colour.'), right: { type: 'string' }, scanlines: { type: 'boolean' } } }], description: 'Tactical HUD: corner brackets, REC light, timecode, coordinates, scan lines.' },
+        warGrade: { type: 'string', enum: WAR_GRADES, description: 'none (default), nv (night vision), dusk, cold.' },
+        warGradeStrength: { type: 'number', minimum: 0, maximum: 1 },
       },
     },
   },

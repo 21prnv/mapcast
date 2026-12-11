@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import os from 'node:os';
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -147,18 +148,50 @@ export async function render(sceneInput, out, { at, onProgress, previewWidth } =
       await page.evaluate((time) => window.mapcast.draw(time), finalAt);
       await page.screenshot({ path: out, type: ext === '.png' ? 'png' : 'jpeg', quality: ext === '.png' ? undefined : 92 });
     } else {
+      let hasNvenc = false;
+      if (ext === '.mp4') {
+        try { hasNvenc = execFileSync(process.env.FFMPEG_PATH || 'ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).includes('h264_nvenc'); } catch {}
+      }
       const codec = ext === '.gif'
         ? ['-vf', 'fps=15,scale=iw/2:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse']
-        : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart'];
+        : hasNvenc
+          ? ['-c:v', 'h264_nvenc', '-pix_fmt', 'yuv420p', '-cq', '18', '-preset', 'p6', '-movflags', '+faststart']
+          : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart'];
       const { proc, done } = ffmpeg(['-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(payload.fps), '-i', '-', ...codec, out]);
       const total = Math.round(payload.duration * payload.fps);
-      for (let i = 0; i < total; i++) {
-        const buf = await frame(page, i / payload.fps);
-        if (!proc.stdin.write(buf)) await new Promise((r) => proc.stdin.once('drain', r));
-        onProgress?.(i + 1, total);
+      const workers = total >= 16 ? Math.min(8, Math.max(1, os.cpus().length)) : 1;
+      const extra = [];
+      try {
+        for (let w = 1; w < workers; w++) extra.push(await openPage(payload));
+        const pages = [page, ...extra.map((x) => x.page)];
+        const bufs = new Array(total);
+        let next = 0, written = 0, flushing = false;
+        const flush = async () => {
+          if (flushing) return;
+          flushing = true;
+          while (written < total && bufs[written]) {
+            const buf = bufs[written];
+            bufs[written] = null;
+            if (!proc.stdin.write(buf)) await new Promise((r) => proc.stdin.once('drain', r));
+            written++;
+            onProgress?.(written, total);
+          }
+          flushing = false;
+        };
+        await Promise.all(pages.map(async (p) => {
+          while (true) {
+            const i = next++;
+            if (i >= total) break;
+            bufs[i] = await frame(p, i / payload.fps);
+            await flush();
+          }
+        }));
+        await flush();
+        proc.stdin.end();
+        await done;
+      } finally {
+        await Promise.all(extra.map((x) => x.browser.close()));
       }
-      proc.stdin.end();
-      await done;
       await page.evaluate((time) => window.mapcast.draw(time), finalAt);
     }
     const preview = previewWidth ? await page.evaluate((w) => window.mapcast.preview(w), previewWidth) : undefined;

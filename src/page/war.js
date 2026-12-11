@@ -48,7 +48,7 @@ export function expandWar(events) {
         out.push({ type: 'explosion', in: e.in + e.dur, at: e.to, atMissile: e.toMissile, size: e.size ?? 1, color: e.color, scorch: e.scorch, _seed: 300 + i });
       }
     } else if (e.type === 'jet') {
-      e.dur ||= 5;
+      e.dur ||= 3.2;
       const strikes = e.strike ? (Array.isArray(e.strike) ? e.strike : [e.strike]) : [];
       strikes.forEach((s, k) => {
         const at = clamp01(s.at ?? 0.55);
@@ -217,6 +217,27 @@ function drawMissile(ctx, ev, t, U, project) {
   }
 
   const N = 30;
+  // Predicted ballistic trajectory preview arc (dashed path from launch to target/intercept)
+  if (ev.trajectory !== false) {
+    ctx.save();
+    ctx.setLineDash([7 * sz, 7 * sz]);
+    ctx.lineDashOffset = -t * 28 * sz;
+    ctx.strokeStyle = rgba(col, ev._interceptor ? 0.38 : 0.42);
+    ctx.lineWidth = 2.0 * sz;
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const p = arcAt(g, (i / N) * cut);
+      i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (!ev._interceptor && cut === 1 && flying) {
+      ctx.strokeStyle = rgba(col, 0.55);
+      ctx.lineWidth = 1.6 * sz;
+      ctx.beginPath(); ctx.arc(g.b[0], g.b[1], 10 * sz, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
   const smokeTail = Math.max(0, uHead - (uHead - uTail) * 2.4);
   const draw = (from, to, width, style, alphaPow, comp) => {
     ctx.save();
@@ -426,12 +447,24 @@ function drawAircraft(ctx, variant, L, color, t, roll, seed) {
   }
   ctx.restore();
   shadePoly(ctx, poly, color);
-  // Canopy, metallic spine highlight, wing seams & navigation lights
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.beginPath(); ctx.ellipse(4, 0, 32, 3.2, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(70,150,255,0.88)';
-  ctx.beginPath(); ctx.ellipse(variant === 'bomber' ? 14 : 24, 0, variant === 'bomber' ? 7 : 9, 2.7, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,0.32)'; ctx.lineWidth = 0.9;
+  // Metallic spine highlight, intakes, twin tail fins & canopy
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath(); ctx.ellipse(4, 0, 34, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+  if (variant === 'fighter') {
+    ctx.fillStyle = '#1d242c';
+    ctx.fillRect(10, -8.5, 10, 3.2); ctx.fillRect(10, 5.3, 10, 3.2); // twin intakes
+    ctx.fillStyle = 'rgba(30,38,48,0.85)';
+    ctx.beginPath(); ctx.moveTo(-28, -9); ctx.lineTo(-46, -15); ctx.lineTo(-42, -8); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-28, 9); ctx.lineTo(-46, 15); ctx.lineTo(-42, 8); ctx.closePath(); ctx.fill(); // twin vertical tail fins
+    // Supersonic nose vapor cone
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(220,242,255,0.32)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(28, 0, 26, -0.85, 0.85); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(70,150,255,0.92)';
+  ctx.beginPath(); ctx.ellipse(variant === 'bomber' ? 14 : 24, 0, variant === 'bomber' ? 7 : 9.5, 2.9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.36)'; ctx.lineWidth = 0.9;
   ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-40, 0);
   if (variant === 'fighter') { ctx.moveTo(2, 26); ctx.lineTo(-16, 12); ctx.moveTo(2, -26); ctx.lineTo(-16, -12); }
   ctx.stroke();
@@ -454,7 +487,7 @@ function drawJet(ctx, ev, t, U, project) {
   const p = clamp01((t - ev.in) / ev.dur);
   const fadeOut = clamp01(1 - (t - ev.in - ev.dur) / 0.5);
   if (fadeOut <= 0) return;
-  const s = (easeInOut(p) * 0.4 + p * 0.6) * sm.total;
+  const s = p * sm.total;
   const color = ev.color || (variant === 'bomber' ? '#6c7686' : variant === 'drone' ? '#c9ced6' : '#aab6c6');
   const contrail = ev.contrail !== false && variant !== 'heli';
   const spacing = L * 0.95;
@@ -740,6 +773,15 @@ function drawRadar(ctx, ev, t, U, project) {
   ctx.beginPath(); ctx.moveTo(-R, 0); ctx.lineTo(R, 0); ctx.moveTo(0, -R); ctx.lineTo(0, R); ctx.stroke();
   ctx.strokeStyle = rgba(col, 1); ctx.lineWidth = 2.5 * U;
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ang) * R, Math.sin(ang) * R); ctx.stroke();
+  // Physical air-defense radar station & rotating dish at center
+  ctx.fillStyle = '#1b2620'; ctx.strokeStyle = col; ctx.lineWidth = 2 * U;
+  ctx.beginPath(); ctx.roundRect(-13 * U, -9 * U, 26 * U, 18 * U, 4 * U); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2d3f35'; ctx.fillRect(-10 * U, -6 * U, 8 * U, 12 * U); // SAM launcher rack
+  ctx.save(); ctx.rotate(ang);
+  ctx.strokeStyle = '#d9fff0'; ctx.lineWidth = 3 * U; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, 0, 10 * U, -0.9, 0.9); ctx.stroke(); // rotating radar dish
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 3.2 * U, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
   ctx.restore();
   for (const b of ev.blips || []) {
     const q = project(b);

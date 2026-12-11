@@ -31,6 +31,7 @@ const warEvent = {
     size: { type: 'number', minimum: 0.1, maximum: 6, description: 'Scale. Default 1.' },
     arc: { type: 'number', minimum: 0, maximum: 1, description: 'missile: height of the flight arc relative to its length. Default 0.28.' },
     trail: { type: 'number', minimum: 0, description: 'missile: seconds of exhaust trail. Default 0.55.' },
+    trajectory: { type: 'boolean', description: 'missile: show predicted dotted trajectory arc. Default true.' },
     impact: { type: 'boolean', description: 'missile: false for no explosion at the target.' },
     intercept: { type: 'object', additionalProperties: false, required: ['from'], description: 'missile: an interceptor launched from `from` destroys it in the air at fraction `at` of its flight.', properties: { from: lonlat, at: unit01, dur: { type: 'number' }, color: colorProp('Interceptor colour.'), label: { type: 'string' } } },
     air: { type: 'boolean', description: 'explosion: small airburst without ground scorch.' },

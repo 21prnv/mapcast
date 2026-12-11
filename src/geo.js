@@ -63,10 +63,10 @@ export function findRegion(features, query, countryCode) {
   return hit;
 }
 
-// Resolve every highlight to a country or region feature. Borders follow the highlighted country's own
-// official view when Natural Earth has one (pov "auto"), e.g. India's map shows all of Kashmir.
+// Resolve every highlight to a country or region feature. Always use India's official point-of-view
+// borders (`ind`) by default so Kashmir is never clipped, unless another single POV country is highlighted.
 export async function resolveHighlights(highlights, pov = 'auto') {
-  const base = await loadCountries('default');
+  const base = await loadCountries('ind');
   const regionHits = await Promise.all(highlights.map(async (h) => {
     if (!h.region) return null;
     const code = h.country ? findCountry(base, h.country).properties.ADM0_A3 : undefined;
@@ -75,9 +75,9 @@ export async function resolveHighlights(highlights, pov = 'auto') {
   const codes = highlights.map((h, i) => (regionHits[i] ? regionHits[i].properties.adm0_a3 : findCountry(base, h.country).properties.ADM0_A3));
   if (pov === 'auto') {
     const own = [...new Set(codes.map((c) => c.toLowerCase()))];
-    pov = own.length === 1 && POVS.includes(own[0]) ? own[0] : 'default';
+    pov = own.includes('ind') ? 'ind' : (own.length === 1 && POVS.includes(own[0]) ? own[0] : 'ind');
   }
-  const all = pov === 'default' ? base : await loadCountries(pov);
+  const all = pov === 'ind' ? base : await loadCountries(pov);
   return { all, matched: highlights.map((h, i) => regionHits[i] ?? findCountry(all, h.country)) };
 }
 

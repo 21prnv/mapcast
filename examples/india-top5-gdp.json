@@ -1,0 +1,35 @@
+{
+  "aspect": "9:16",
+  "duration": 30,
+  "basemap": "satellite",
+  "camera": "fly",
+  "highlights": [
+    { "region": "Maharashtra", "style": "highlight", "color": "#39d353" },
+    { "region": "Tamil Nadu", "style": "highlight", "color": "#35d6ff" },
+    { "region": "Uttar Pradesh", "style": "highlight", "color": "#ffb02e" },
+    { "region": "Karnataka", "style": "highlight", "color": "#a855f7" },
+    { "region": "Gujarat", "style": "highlight", "color": "#ff5a4a" }
+  ],
+  "titles": [
+    { "text": "#1 Maharashtra", "x": 0.5, "y": 0.16, "size": 90, "glow": "#39d353", "in": 0.2, "out": 5.8 },
+    { "text": "#2 Tamil Nadu", "x": 0.5, "y": 0.16, "size": 90, "glow": "#35d6ff", "in": 6.0, "out": 11.8 },
+    { "text": "#3 Uttar Pradesh", "x": 0.5, "y": 0.16, "size": 88, "glow": "#ffb02e", "in": 12.0, "out": 17.8 },
+    { "text": "#4 Karnataka", "x": 0.5, "y": 0.16, "size": 90, "glow": "#a855f7", "in": 18.0, "out": 23.8 },
+    { "text": "#5 Gujarat", "x": 0.5, "y": 0.16, "size": 90, "glow": "#ff5a4a", "in": 24.0, "out": 29.8 }
+  ],
+  "counters": [
+    { "prefix": "$", "value": 550, "suffix": "B", "after": "8.8% growth • $1T by 2030", "x": 0.5, "y": 0.25, "size": 108, "glow": "#39d353", "dur": 1.2, "in": 0.5, "out": 5.8 },
+    { "prefix": "$", "value": 400, "suffix": "B", "after": "11.2% growth • $1T by 2031", "x": 0.5, "y": 0.25, "size": 108, "glow": "#35d6ff", "dur": 1.2, "in": 6.3, "out": 11.8 },
+    { "prefix": "$", "value": 350, "suffix": "B", "after": "~10% growth • $1T by 2029", "x": 0.5, "y": 0.25, "size": 108, "glow": "#ffb02e", "dur": 1.2, "in": 12.3, "out": 17.8 },
+    { "prefix": "$", "value": 348, "suffix": "B", "after": "8.1% growth • $1T by 2032", "x": 0.5, "y": 0.25, "size": 108, "glow": "#a855f7", "dur": 1.2, "in": 18.3, "out": 23.8 },
+    { "prefix": "$", "value": 337, "suffix": "B", "after": "~10% growth • $1T by 2030", "x": 0.5, "y": 0.25, "size": 108, "glow": "#ff5a4a", "dur": 1.2, "in": 24.3, "out": 29.8 }
+  ],
+  "captions": [
+    [0.2, 5.8, "Maharashtra leads India at 550 billion dollars, targeting one trillion by 2030"],
+    [6.0, 11.8, "Tamil Nadu follows at 400 billion, growing 11.2 percent toward 2031"],
+    [12.0, 17.8, "Uttar Pradesh sits at 350 billion, aiming for one trillion by 2029"],
+    [18.0, 23.8, "Karnataka drives 348 billion, targeting one trillion by 2032"],
+    [24.0, 29.8, "Gujarat powers 337 billion in trade, aiming for one trillion by 2030"]
+  ],
+  "source": "Source: State Economic Surveys & MoSPI (FY 2025-26)"
+}

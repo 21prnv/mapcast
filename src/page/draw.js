@@ -838,6 +838,122 @@ function drawGlobe(g) {
 
 // ---------- frame ----------
 
+
+function glowText(txt, x, y, size, { weight = 800, glow = null, color = '#ffffff', align = 'center' } = {}) {
+  ctx.save();
+  ctx.font = `${weight} ${size}px Montserrat, Inter, sans-serif`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  if (glow) {
+    ctx.shadowColor = glow;
+    ctx.fillStyle = glow;
+    for (const b of [size * 0.8, size * 0.4, size * 0.18]) { ctx.shadowBlur = b; ctx.fillText(txt, x, y); }
+  }
+  ctx.shadowColor = 'rgba(0,0,0,0.65)';
+  ctx.shadowBlur = size * 0.18;
+  ctx.shadowOffsetY = size * 0.04;
+  ctx.fillStyle = color;
+  ctx.fillText(txt, x, y);
+  ctx.restore();
+}
+
+function drawOverlays(t) {
+  const vis = (o) => {
+    const i = o.in ?? 0, out = o.out;
+    if (t < i) return 0;
+    const fi = Math.min(1, (t - i) / 0.3);
+    const fo = out === undefined ? 1 : Math.max(0, 1 - Math.max(0, t - out) / 0.3);
+    return fi * fo;
+  };
+
+  for (const G of S.grades || []) {
+    const a = vis(G); if (a <= 0) continue;
+    const st = (G.strength ?? 0.5) * a;
+    ctx.save();
+    if (G.mode === 'dark') {
+      ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${st})`; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(40,40,48,${st})`; ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = G.mode === 'cold' ? `rgba(61,184,255,${st})` : `rgba(255,106,31,${st})`; ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+  }
+  for (const R of S.rings || []) {
+    const a = vis(R); if (a <= 0) continue;
+    const u = Math.min(1, Math.max(0, (t - (R.in ?? 0)) / (R.dur || 0.6)));
+    const x = (R.x ?? 0.5) * W, y = (R.y ?? 0.5) * H, r = (R.r ?? 0.08) * W;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(-0.4);
+    ctx.strokeStyle = R.color || '#ffffff'; ctx.lineWidth = R.width || 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.08, r * 0.92, 0, 0, Math.PI * 2.08 * u); ctx.stroke(); ctx.restore();
+  }
+  for (const P of S.pulses || []) {
+    const a = vis(P); if (a <= 0) continue;
+    const x = (P.x ?? 0.5) * W, y = (P.y ?? 0.5) * H, r = (P.r ?? 0.08) * W;
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const u = ((t - (P.in ?? 0)) * (P.speed || 0.7) + i / 3) % 1;
+      ctx.globalAlpha = (1 - u) * a; ctx.strokeStyle = P.color || '#ff3b30'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(x, y, r * u, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = a; ctx.fillStyle = P.color || '#ff3b30';
+    ctx.beginPath(); ctx.arc(x, y, r * 0.12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  for (const I of S.icons || []) {
+    const a = vis(I); if (a <= 0) continue;
+    const x = (I.x ?? 0.5) * W, y = (I.y ?? 0.5) * H + Math.sin(t * 2 + (I.seed || 0)) * (I.bob ?? 6);
+    const sz = I.size || 100;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(((I.rot || 0) + (I.spin || 0) * t) * Math.PI / 180);
+    ctx.font = `${sz}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(I.emoji, 0, 0); ctx.restore();
+  }
+
+  for (const T of S.titles || []) {
+    const a = vis(T); if (a <= 0) continue;
+    ctx.save(); ctx.globalAlpha = a;
+    glowText(T.text, (T.x ?? 0.5) * W, (T.y ?? 0.22) * H, T.size || 88, { weight: 900, glow: T.glow || '#35d6ff', color: T.color || '#ffffff' });
+    ctx.restore();
+  }
+  for (const C of S.counters || []) {
+    const a = vis(C); if (a <= 0) continue;
+    const u = Math.min(1, Math.max(0, (t - (C.in ?? 0)) / (C.dur || 1.2)));
+    const ease = 1 - Math.pow(1 - u, 3);
+    const val = (C.from ?? 0) + (C.value - (C.from ?? 0)) * ease;
+    const num = val.toLocaleString('en-US', { minimumFractionDigits: C.decimals || 0, maximumFractionDigits: C.decimals || 0 });
+    const x = (C.x ?? 0.5) * W, y = (C.y ?? 0.35) * H, sz = C.size || 108;
+    ctx.save(); ctx.globalAlpha = a;
+    glowText((C.prefix || '') + num + (C.suffix || ''), x, y, sz, { weight: 900, glow: C.glow || '#39d353', color: C.color || '#ffffff' });
+    if (C.before) glowText(C.before, x, y - sz * 0.72, sz * 0.36, { weight: 700 });
+    if (C.after) glowText(C.after, x, y + sz * 0.72, sz * 0.38, { weight: 700 });
+    ctx.restore();
+  }
+  if (S.captions && S.captions.length) {
+    for (const [t0, t1, text] of S.captions) {
+      if (t < t0 || t >= t1) continue;
+      const words = text.split(/s+/), n = 3, chunks = [];
+      for (let i = 0; i < words.length; i += n) chunks.push(words.slice(i, i + n));
+      if (chunks.length > 1 && chunks[chunks.length - 1].length === 1) chunks[chunks.length - 2].push(...chunks.pop());
+      let w = 0;
+      for (const ch of chunks) {
+        const c0 = t0 + (t1 - t0) * w / words.length, c1 = t0 + (t1 - t0) * (w + ch.length) / words.length;
+        w += ch.length;
+        if (t >= c0 && t < c1) {
+          ctx.save(); ctx.globalAlpha = Math.min(1, (t - c0) / 0.08);
+          glowText(ch.join(' '), W / 2, H * 0.74, 48, { weight: 700 });
+          ctx.restore();
+          break;
+        }
+      }
+      break;
+    }
+  }
+  if (S.source) {
+    ctx.save(); ctx.globalAlpha = 0.75;
+    glowText(S.source, W / 2, H * 0.945, 24, { weight: 600 });
+    ctx.restore();
+  }
+}
+
 function draw(t) {
   cam = camera(t);
   layers = new Map();
@@ -858,8 +974,10 @@ function draw(t) {
     ctx.globalCompositeOperation = 'source-over';
   }
   drawVignette(S.effects.vignette);
+  drawOverlays(t);
 }
 
+// overlays hook
 function drawFlat(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;

@@ -144,5 +144,15 @@ export function normalizeScene(input) {
     },
     legend: fromData?.legend ?? null,
     highlights,
+    titles: Array.isArray(input.titles) ? input.titles : [],
+    counters: Array.isArray(input.counters) ? input.counters : [],
+    captions: Array.isArray(input.captions) ? input.captions : [],
+    source: typeof input.source === 'string' ? input.source : null,
+    audio: typeof input.audio === 'string' ? input.audio : null,
+    grades: Array.isArray(input.grades) ? input.grades : [],
+    icons: Array.isArray(input.icons) ? input.icons : [],
+    rings: Array.isArray(input.rings) ? input.rings : [],
+    pulses: Array.isArray(input.pulses) ? input.pulses : [],
+    arrows: Array.isArray(input.arrows) ? input.arrows : [],
   };
 }

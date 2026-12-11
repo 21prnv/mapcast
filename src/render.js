@@ -159,7 +159,7 @@ export async function render(sceneInput, out, { at, onProgress, previewWidth } =
           : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart'];
       const { proc, done } = ffmpeg(['-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(payload.fps), '-i', '-', ...codec, out]);
       const total = Math.round(payload.duration * payload.fps);
-      const workers = total >= 16 ? Math.min(8, Math.max(1, os.cpus().length)) : 1;
+      const workers = total >= 16 ? Math.min(3, Math.max(1, os.cpus().length)) : 1;
       const extra = [];
       try {
         for (let w = 1; w < workers; w++) extra.push(await openPage(payload));

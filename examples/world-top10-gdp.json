@@ -1,0 +1,55 @@
+{
+  "aspect": "9:16",
+  "duration": 42,
+  "basemap": "satellite",
+  "camera": "fly",
+  "highlights": [
+    { "country": "United States", "style": "highlight", "color": "#35d6ff" },
+    { "country": "China", "style": "highlight", "color": "#ff5a4a" },
+    { "country": "Germany", "style": "highlight", "color": "#ffb02e" },
+    { "country": "Japan", "style": "highlight", "color": "#a855f7" },
+    { "country": "United Kingdom", "style": "highlight", "color": "#35d6ff" },
+    { "country": "India", "style": "highlight", "color": "#ff9933" },
+    { "country": "France", "style": "highlight", "color": "#2f8dff" },
+    { "country": "Russia", "style": "highlight", "color": "#ff5a4a" },
+    { "country": "Italy", "style": "highlight", "color": "#39d353" },
+    { "country": "Brazil", "style": "highlight", "color": "#39d353" }
+  ],
+  "titles": [
+    { "text": "#1 United States", "x": 0.5, "y": 0.16, "size": 86, "glow": "#35d6ff", "in": 0.2, "out": 4.0 },
+    { "text": "#2 China", "x": 0.5, "y": 0.16, "size": 90, "glow": "#ff5a4a", "in": 4.2, "out": 8.2 },
+    { "text": "#3 Germany", "x": 0.5, "y": 0.16, "size": 90, "glow": "#ffb02e", "in": 8.4, "out": 12.4 },
+    { "text": "#4 Japan", "x": 0.5, "y": 0.16, "size": 90, "glow": "#a855f7", "in": 12.6, "out": 16.6 },
+    { "text": "#5 United Kingdom", "x": 0.5, "y": 0.16, "size": 84, "glow": "#35d6ff", "in": 16.8, "out": 20.8 },
+    { "text": "#6 India", "x": 0.5, "y": 0.16, "size": 90, "glow": "#ff9933", "in": 21.0, "out": 25.0 },
+    { "text": "#7 France", "x": 0.5, "y": 0.16, "size": 90, "glow": "#2f8dff", "in": 25.2, "out": 29.2 },
+    { "text": "#8 Russia", "x": 0.5, "y": 0.16, "size": 90, "glow": "#ff5a4a", "in": 29.4, "out": 33.4 },
+    { "text": "#9 Italy", "x": 0.5, "y": 0.16, "size": 90, "glow": "#39d353", "in": 33.6, "out": 37.6 },
+    { "text": "#10 Brazil", "x": 0.5, "y": 0.16, "size": 90, "glow": "#39d353", "in": 37.8, "out": 41.8 }
+  ],
+  "counters": [
+    { "prefix": "$", "value": 32.64, "decimals": 2, "suffix": "T", "x": 0.5, "y": 0.25, "size": 108, "glow": "#35d6ff", "dur": 1.0, "in": 0.4, "out": 4.0 },
+    { "prefix": "$", "value": 21.55, "decimals": 2, "suffix": "T", "x": 0.5, "y": 0.25, "size": 108, "glow": "#ff5a4a", "dur": 1.0, "in": 4.4, "out": 8.2 },
+    { "prefix": "$", "value": 5.47, "decimals": 2, "suffix": "T", "x": 0.5, "y": 0.25, "size": 108, "glow": "#ffb02e", "dur": 0.9, "in": 8.6, "out": 12.4 },
+    { "prefix": "$", "value": 4.34, "decimals": 2, "suffix": "T", "x": 0.5, "y": 0.25, "size": 108, "glow": "#a855f7", "dur": 0.9, "in": 12.8, "out": 16.6 },
+    { "prefix": "$", "value": 4.27, "decimals": 2, "suffix": "T", "x": 0.5, "y": 0.25, "size": 108, "glow": "#35d6ff", "dur": 0.9, "in": 17.0, "out": 20.8 },
+    { "prefix": "$", "value": 4.06, "decimals": 2, "suffix": "T", "x": 0.5, "y": 0.25, "size": 108, "glow": "#ff9933", "dur": 0.9, "in": 21.2, "out": 25.0 },
+    { "prefix": "$", "value": 3.55, "decimals": 2, "suffix": "T", "x": 0.5, "y": 0.25, "size": 108, "glow": "#2f8dff", "dur": 0.9, "in": 25.4, "out": 29.2 },
+    { "prefix": "$", "value": 2.86, "decimals": 2, "suffix": "T", "x": 0.5, "y": 0.25, "size": 108, "glow": "#ff5a4a", "dur": 0.9, "in": 29.6, "out": 33.4 },
+    { "prefix": "$", "value": 2.70, "decimals": 2, "suffix": "T", "x": 0.5, "y": 0.25, "size": 108, "glow": "#39d353", "dur": 0.9, "in": 33.8, "out": 37.6 },
+    { "prefix": "$", "value": 2.65, "decimals": 2, "suffix": "T", "x": 0.5, "y": 0.25, "size": 108, "glow": "#39d353", "dur": 0.9, "in": 38.0, "out": 41.8 }
+  ],
+  "captions": [
+    [0.2, 4.0, "The United States leads at 32.64 trillion dollars"],
+    [4.2, 8.2, "China holds second at 21.55 trillion dollars"],
+    [8.4, 12.4, "Germany leads Europe in third at 5.47 trillion"],
+    [12.6, 16.6, "Japan ranks fourth at 4.34 trillion dollars"],
+    [16.8, 20.8, "The United Kingdom is fifth at 4.27 trillion"],
+    [21.0, 25.0, "India follows in sixth at 4.06 trillion dollars"],
+    [25.2, 29.2, "France takes seventh at 3.55 trillion"],
+    [29.4, 33.4, "Russia ranks eighth at 2.86 trillion dollars"],
+    [33.6, 37.6, "Italy is ninth at 2.70 trillion"],
+    [37.8, 41.8, "Brazil enters the top ten at 2.65 trillion"]
+  ],
+  "source": "Source: IMF World Economic Outlook (2026 Projections)"
+}

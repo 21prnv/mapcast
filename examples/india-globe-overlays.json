@@ -1,0 +1,20 @@
+{
+  "aspect": "9:16",
+  "duration": 7,
+  "basemap": "satellite",
+  "camera": "globe",
+  "highlights": [
+    { "country": "India", "style": "flag" }
+  ],
+  "titles": [
+    { "text": "India Rising", "x": 0.5, "y": 0.20, "size": 96, "glow": "#ff9933", "in": 0.5 }
+  ],
+  "counters": [
+    { "prefix": "$", "value": 4.06, "decimals": 2, "suffix": "T", "after": "2026 Nominal GDP (#6)", "x": 0.5, "y": 0.34, "size": 116, "glow": "#39d353", "dur": 1.6, "in": 2.2 }
+  ],
+  "captions": [
+    [0.4, 3.6, "From space, India is now the world sixth largest economy"],
+    [3.8, 6.8, "Reaching 4.06 trillion dollars in 2026"]
+  ],
+  "source": "Source: IMF World Economic Outlook (2026)"
+}

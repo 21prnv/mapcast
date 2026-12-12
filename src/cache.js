@@ -26,7 +26,10 @@ async function download(url) {
   for (let attempt = 0; attempt < 5; attempt++) {
     if (attempt) await new Promise((r) => setTimeout(r, 400 * 2 ** attempt));
     try {
-      const res = await fetch(url, { headers: { 'user-agent': 'mapcast (open-source map animation tool)' } });
+      const res = await fetch(url, {
+        headers: { 'user-agent': 'mapcast (open-source map animation tool)' },
+        signal: AbortSignal.timeout(5000),
+      });
       if (res.ok) return Buffer.from(await res.arrayBuffer());
       lastErr = new Error(`Download failed (${res.status}): ${url}`);
       if (res.status === 404) break;

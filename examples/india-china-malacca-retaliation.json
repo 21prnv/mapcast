@@ -1,0 +1,731 @@
+{
+  "aspect": "16:9",
+  "duration": 75,
+  "fps": 30,
+  "audio": "assets/india-china-malacca-narration.m4a",
+  "basemap": "satellite",
+  "pov": "ind",
+  "disclaimer": {
+    "dur": 3.5
+  },
+  "camera": {
+    "move": "keyframes",
+    "keyframes": [
+      { "t": 0.0, "lon": 87.5, "lat": 16.5, "span": 46.0, "hold": 3.6 },
+      { "t": 5.2, "lon": 88.0, "lat": 11.5, "span": 42.0, "hold": 3.8 },
+      { "t": 11.0, "lon": 99.5, "lat": 2.8, "span": 22.0, "hold": 3.8 },
+      { "t": 16.4, "lon": 92.6, "lat": 9.0, "span": 22.0, "hold": 4.2 },
+      { "t": 21.6, "lon": 96.5, "lat": 5.2, "span": 28.0, "hold": 0.4 },
+      { "t": 23.8, "lon": 104.2, "lat": -1.2, "span": 40.0, "hold": 5.2 },
+      { "t": 31.2, "lon": 82.0, "lat": 16.0, "span": 52.0, "hold": 5.5 },
+      { "t": 39.2, "lon": 86.0, "lat": 30.8, "span": 27.5, "hold": 5.8 },
+      { "t": 47.4, "lon": 78.8, "lat": 34.4, "span": 6.2, "hold": 4.4 },
+      { "t": 53.5, "lon": 92.6, "lat": 28.6, "span": 7.2, "hold": 4.6 },
+      { "t": 59.0, "lon": 84.8, "lat": 11.5, "span": 22.0, "hold": 4.8 },
+      { "t": 66.2, "lon": 86.5, "lat": 19.5, "span": 54.0, "hold": 8.8 }
+    ]
+  },
+  "highlights": [
+    {
+      "country": "India",
+      "style": "highlight",
+      "color": "#ff9933",
+      "opacity": 0.11,
+      "label": false,
+      "border": { "color": "#ff9933", "width": 2.6, "glow": 0.55 },
+      "start": 0
+    },
+    {
+      "country": "China",
+      "style": "solid",
+      "color": "#ef4444",
+      "opacity": 0.09,
+      "label": false,
+      "border": { "color": "#ef4444", "width": 2.1, "glow": 0.4 },
+      "start": 0.3
+    },
+    {
+      "country": "Pakistan",
+      "style": "solid",
+      "color": "#f97316",
+      "opacity": 0.07,
+      "label": false,
+      "border": { "color": "#fb923c", "width": 1.6, "glow": 0.25 },
+      "start": 0.4
+    },
+    {
+      "country": "Indonesia",
+      "style": "outline",
+      "color": "#38bdf8",
+      "opacity": 0.04,
+      "label": false,
+      "border": { "color": "#38bdf8", "width": 1.6, "glow": 0.3 },
+      "start": 0.5
+    },
+    {
+      "country": "Malaysia",
+      "style": "outline",
+      "color": "#22c55e",
+      "opacity": 0.04,
+      "label": false,
+      "border": { "color": "#22c55e", "width": 1.6, "glow": 0.3 },
+      "start": 0.5
+    }
+  ],
+  "effects": {
+    "grade": "natural",
+    "vignette": 0.38,
+    "grain": 0.28,
+    "borders": true,
+    "grid": { "opacity": 0.1 }
+  },
+  "titles": [
+    {
+      "text": "MALACCA CHOKEPOINT · STRATEGIC CONFLICT BRIEFING",
+      "x": 0.47,
+      "y": 0.06,
+      "size": 43,
+      "color": "#f8fafc",
+      "glow": "#00e5ff",
+      "in": 4.0,
+      "out": 74.6
+    }
+  ],
+  "timeline": {
+    "y": 0.14,
+    "width": 0.72,
+    "color": "#00e5ff",
+    "in": 4.1,
+    "out": 74.6,
+    "stops": [
+      { "t": 4.2, "label": "80% OIL ARTERY", "sub": "Malacca Dilemma" },
+      { "t": 16.0, "label": "ANDAMAN LOCKDOWN", "sub": "Six Degree & Sunda" },
+      { "t": 31.0, "label": "CHINA RETALIATES", "sub": "Pipelines, Subs & LAC" },
+      { "t": 47.0, "label": "INDIA STRIKES BACK", "sub": "ASW, Rafale & BrahMos" },
+      { "t": 65.0, "label": "OUTCOME", "sub": "Sea Control & Shield" }
+    ]
+  },
+  "counters": [
+    {
+      "value": 80,
+      "suffix": "%",
+      "after": "China Crude Oil via Malacca",
+      "x": 0.17,
+      "y": 0.65,
+      "size": 74,
+      "color": "#00e5ff",
+      "glow": "#00e5ff",
+      "dur": 1.8,
+      "in": 5.2,
+      "out": 15.5
+    },
+    {
+      "value": 20,
+      "prefix": "~",
+      "suffix": "%",
+      "after": "Land Bypass Capacity",
+      "x": 0.14,
+      "y": 0.63,
+      "size": 64,
+      "color": "#facc15",
+      "glow": "#facc15",
+      "dur": 1.8,
+      "in": 32.4,
+      "out": 38.8
+    },
+    {
+      "value": 80,
+      "suffix": "%",
+      "after": "Oil Supply Route Interdicted",
+      "x": 0.16,
+      "y": 0.62,
+      "size": 68,
+      "color": "#00e5ff",
+      "glow": "#00e5ff",
+      "dur": 1.6,
+      "in": 66.2,
+      "out": 74.6
+    }
+  ],
+  "images": [
+    {
+      "src": "assets/source-badge.svg",
+      "x": 0.94,
+      "y": 0.095,
+      "width": 78,
+      "height": 78,
+      "radius": 999,
+      "border": "#38bdf8",
+      "in": 4.0,
+      "out": 74.7
+    },
+    {
+      "src": "assets/malacca-chokepoint.svg",
+      "at": [103.85, 1.25],
+      "dx": -155,
+      "dy": -165,
+      "width": 225,
+      "radius": 10,
+      "color": "#00e5ff",
+      "caption": "2.8 KM MARITIME BOTTLENECK",
+      "credit": "Over 90,000 vessels pass each year",
+      "in": 10.6,
+      "out": 15.7
+    },
+    {
+      "src": "assets/andaman-command-card.svg",
+      "at": [92.73, 11.62],
+      "dx": -240,
+      "dy": 20,
+      "width": 225,
+      "radius": 10,
+      "color": "#ff9933",
+      "caption": "ANDAMAN & NICOBAR COMMAND",
+      "credit": "India's forward maritime pivot",
+      "in": 16.8,
+      "out": 22.3
+    },
+    {
+      "src": "assets/ins-vikrant-crest.svg",
+      "x": 0.14,
+      "y": 0.45,
+      "width": 112,
+      "height": 112,
+      "radius": 14,
+      "border": "#00e5ff",
+      "caption": "CARRIER BLOCKADE GROUP",
+      "in": 23.2,
+      "out": 30.8
+    },
+    {
+      "src": "assets/china-bypass-routes.svg",
+      "x": 0.83,
+      "y": 0.56,
+      "width": 235,
+      "radius": 10,
+      "color": "#facc15",
+      "caption": "OVERLAND PIPELINE GAP",
+      "credit": "Cannot offset supertanker stoppage",
+      "in": 32.4,
+      "out": 38.8
+    }
+  ],
+  "callouts": [
+    {
+      "at": [93.92, 7.0],
+      "title": "ANDAMAN & NICOBAR",
+      "sub": "Watches Western Malacca Entry",
+      "dx": -135,
+      "dy": -85,
+      "color": "saffron",
+      "in": 5.4,
+      "out": 10.3
+    },
+    {
+      "at": [103.85, 1.25],
+      "title": "SINGAPORE STRAIT",
+      "sub": "Top Energy Artery in Asia",
+      "dx": 120,
+      "dy": -70,
+      "color": "gold",
+      "in": 11.2,
+      "out": 15.7
+    },
+    {
+      "at": [93.92, 6.4],
+      "title": "SIX & TEN DEGREE SEAL",
+      "sub": "Radar & Destroyer Barrier",
+      "dx": 135,
+      "dy": -35,
+      "color": "saffron",
+      "in": 17.6,
+      "out": 22.5
+    },
+    {
+      "at": [105.7, -6.0],
+      "title": "SUNDA & LOMBOK BLOCKADE",
+      "sub": "Seals Alternate Southern Straits",
+      "dx": 130,
+      "dy": -95,
+      "color": "cyan",
+      "in": 24.4,
+      "out": 30.8
+    },
+    {
+      "at": [69.5, 16.5],
+      "title": "PLAN SUBMARINE PROBES",
+      "sub": "Indian Ocean Escort Sorties",
+      "dx": 115,
+      "dy": 25,
+      "color": "red",
+      "in": 33.8,
+      "out": 38.8
+    },
+    {
+      "at": [78.6, 34.3],
+      "title": "EASTERN LADAKH LAC",
+      "sub": "Two-Front Pressure Sector",
+      "dx": 125,
+      "dy": 85,
+      "color": "red",
+      "in": 40.2,
+      "out": 46.8
+    },
+    {
+      "at": [91.87, 27.59],
+      "title": "TAWANG SECTOR",
+      "sub": "PLAAF & Missile Probes",
+      "dx": 125,
+      "dy": -85,
+      "color": "red",
+      "in": 41.0,
+      "out": 46.8
+    },
+    {
+      "at": [79.65, 35.15],
+      "title": "BRAHMOS & RAFALE COUNTER",
+      "sub": "Forward Depots Struck",
+      "dx": -145,
+      "dy": 55,
+      "color": "saffron",
+      "in": 48.0,
+      "out": 52.8
+    },
+    {
+      "at": [94.34, 29.3],
+      "title": "TIBET STAGING BASES",
+      "sub": "Deep Stand-Off Interdiction",
+      "dx": -135,
+      "dy": 55,
+      "color": "saffron",
+      "in": 54.0,
+      "out": 59.2
+    },
+    {
+      "at": [85.0, 11.5],
+      "title": "P-8I & VIKRANT ASW SWEEP",
+      "sub": "Hostile Subs Neutralized",
+      "dx": -165,
+      "dy": 85,
+      "color": "cyan",
+      "in": 60.2,
+      "out": 64.8
+    },
+    {
+      "at": [92.73, 11.62],
+      "title": "ANDAMAN GATEWAY",
+      "sub": "Chokepoint Locked",
+      "dx": 145,
+      "dy": -85,
+      "color": "saffron",
+      "in": 66.8,
+      "out": 74.6
+    },
+    {
+      "at": [80.0, 29.8],
+      "title": "HIMALAYAN SHIELD",
+      "sub": "Deterrence & Air Defense Held",
+      "dx": 115,
+      "dy": 125,
+      "color": "cyan",
+      "in": 67.4,
+      "out": 74.6
+    }
+  ],
+  "war": [
+    {
+      "type": "route",
+      "path": [[56.5, 25.5], [64.0, 20.5], [78.0, 6.2], [93.9, 6.4], [100.3, 3.1], [103.85, 1.25], [109.5, 7.8], [115.5, 19.5], [120.5, 29.5]],
+      "color": "#00e5ff",
+      "width": 5.5,
+      "icon": "ship",
+      "dash": true,
+      "in": 4.3,
+      "dur": 5.2,
+      "out": 15.8
+    },
+    {
+      "type": "heatmap",
+      "points": [[98.8, 4.8, 0.9], [100.4, 3.1, 1.3], [103.85, 1.25, 1.6]],
+      "r": 1.45,
+      "color": "#ff5a2a",
+      "in": 9.8,
+      "dur": 1.8,
+      "out": 16.0
+    },
+
+    {
+      "type": "radar",
+      "at": [92.73, 11.62],
+      "r": 1.65,
+      "color": "#00e5ff",
+      "in": 16.4,
+      "out": 24.5
+    },
+    {
+      "type": "radar",
+      "at": [93.92, 7.0],
+      "r": 1.8,
+      "color": "#ff9933",
+      "in": 17.0,
+      "out": 30.8
+    },
+    {
+      "type": "unit",
+      "variant": "ship",
+      "path": [[86.0, 14.2], [90.6, 9.8], [93.4, 7.6]],
+      "color": "#00e5ff",
+      "size": 1.15,
+      "label": "INS VIKRANT CSG",
+      "in": 16.5,
+      "dur": 4.2,
+      "out": 22.8
+    },
+    {
+      "type": "unit",
+      "variant": "ship",
+      "path": [[96.2, 2.2], [103.0, -3.5]],
+      "color": "#00e5ff",
+      "size": 1.15,
+      "label": "CARRIER GROUP",
+      "in": 23.4,
+      "dur": 4.2,
+      "out": 30.8
+    },
+    {
+      "type": "unit",
+      "variant": "ship",
+      "path": [[92.8, 11.4], [94.4, 9.9]],
+      "color": "#ff9933",
+      "size": 0.95,
+      "in": 17.2,
+      "dur": 4.2,
+      "out": 28.5
+    },
+    {
+      "type": "jet",
+      "variant": "drone",
+      "count": 2,
+      "path": [[92.73, 11.62], [93.9, 7.0], [99.5, 3.6], [107.0, -3.5], [118.0, -11.5]],
+      "color": "#38bdf8",
+      "size": 0.92,
+      "label": "P-8I",
+      "in": 18.2,
+      "dur": 9.5
+    },
+    {
+      "type": "blockade",
+      "path": [[93.5, 9.95], [94.9, 9.95]],
+      "color": "#ff9933",
+      "width": 12,
+      "in": 18.5,
+      "dur": 2.0,
+      "out": 74.5
+    },
+    {
+      "type": "blockade",
+      "path": [[93.8, 6.85], [95.2, 5.75]],
+      "color": "#ff9933",
+      "width": 14,
+      "in": 19.2,
+      "dur": 2.0,
+      "out": 74.5
+    },
+    {
+      "type": "blockade",
+      "path": [[105.1, -5.7], [106.3, -6.3]],
+      "color": "#00e5ff",
+      "width": 14,
+      "in": 24.0,
+      "dur": 2.0,
+      "out": 74.5
+    },
+    {
+      "type": "blockade",
+      "path": [[115.2, -8.3], [116.3, -8.85]],
+      "color": "#00e5ff",
+      "width": 14,
+      "in": 24.8,
+      "dur": 2.0,
+      "out": 74.5
+    },
+
+    {
+      "type": "route",
+      "path": [[93.55, 19.43], [97.5, 22.8], [102.71, 25.04]],
+      "color": "#facc15",
+      "width": 5,
+      "icon": "convoy",
+      "dash": true,
+      "in": 31.6,
+      "dur": 3.4,
+      "out": 46.8
+    },
+    {
+      "type": "route",
+      "path": [[62.32, 25.12], [69.0, 29.5], [75.8, 37.8], [80.5, 39.8]],
+      "color": "#fb923c",
+      "width": 4.5,
+      "icon": "convoy",
+      "dash": true,
+      "in": 32.0,
+      "dur": 3.6,
+      "out": 46.8
+    },
+    {
+      "type": "unit",
+      "variant": "sub",
+      "path": [[93.55, 19.43], [88.5, 15.2], [85.0, 11.5]],
+      "color": "#ef4444",
+      "size": 1.0,
+      "label": "PLAN SUB",
+      "in": 33.0,
+      "dur": 5.5,
+      "out": 63.0
+    },
+    {
+      "type": "unit",
+      "variant": "sub",
+      "path": [[62.32, 25.12], [68.0, 15.0], [74.5, 8.2], [80.8, 5.2]],
+      "color": "#ef4444",
+      "size": 1.0,
+      "in": 33.4,
+      "dur": 6.0,
+      "out": 63.2
+    },
+    {
+      "type": "radar",
+      "at": [77.54, 34.14],
+      "r": 1.35,
+      "color": "#00e5ff",
+      "in": 39.0,
+      "out": 53.0
+    },
+    {
+      "type": "radar",
+      "at": [92.78, 26.71],
+      "r": 1.45,
+      "color": "#00e5ff",
+      "in": 39.2,
+      "out": 59.5
+    },
+    {
+      "type": "heatmap",
+      "points": [[78.8, 34.3, 1.3], [79.1, 33.9, 1.1], [91.9, 27.65, 1.3], [94.3, 28.6, 1.1]],
+      "r": 1.15,
+      "color": "#ef4444",
+      "in": 40.0,
+      "dur": 2.0,
+      "out": 48.0
+    },
+    {
+      "type": "arrow",
+      "path": [[79.6, 35.1], [78.95, 34.4]],
+      "color": "#ef4444",
+      "width": 13,
+      "in": 40.2,
+      "dur": 2.2,
+      "out": 47.8
+    },
+    {
+      "type": "arrow",
+      "path": [[92.2, 28.35], [91.95, 27.78]],
+      "color": "#ef4444",
+      "width": 13,
+      "in": 40.8,
+      "dur": 2.2,
+      "out": 47.8
+    },
+    {
+      "type": "missile",
+      "from": [80.1, 36.2],
+      "to": [78.4, 34.25],
+      "color": "#ef4444",
+      "dur": 2.2,
+      "in": 40.5,
+      "intercept": { "from": [77.54, 34.14], "at": 0.72, "dur": 1.1, "color": "#00e5ff" }
+    },
+    {
+      "type": "missile",
+      "from": [88.31, 29.35],
+      "to": [91.87, 27.59],
+      "color": "#ef4444",
+      "dur": 2.4,
+      "in": 41.2,
+      "intercept": { "from": [92.78, 26.71], "at": 0.74, "dur": 1.1, "color": "#00e5ff" }
+    },
+
+    {
+      "type": "unit",
+      "variant": "tank",
+      "path": [[78.35, 34.18], [79.05, 34.48]],
+      "color": "#ff9933",
+      "size": 0.95,
+      "in": 47.6,
+      "dur": 3.4,
+      "out": 53.0
+    },
+    {
+      "type": "unit",
+      "variant": "artillery",
+      "path": [[77.75, 34.35], [78.3, 34.45]],
+      "color": "#ff9933",
+      "size": 0.9,
+      "in": 47.6,
+      "dur": 3.0,
+      "out": 53.0
+    },
+    {
+      "type": "arrow",
+      "path": [[78.55, 34.22], [79.22, 34.55]],
+      "color": "#ff9933",
+      "width": 14,
+      "in": 47.8,
+      "dur": 2.4,
+      "out": 53.0
+    },
+    {
+      "type": "missile",
+      "from": [77.54, 34.14],
+      "to": [79.65, 35.15],
+      "color": "#ff9933",
+      "dur": 1.8,
+      "arc": 0.2,
+      "in": 48.2
+    },
+    {
+      "type": "explosion",
+      "at": [79.65, 35.15],
+      "size": 1.1,
+      "air": false,
+      "shake": false,
+      "in": 50.0,
+      "out": 53.0
+    },
+    {
+      "type": "jet",
+      "variant": "fighter",
+      "count": 2,
+      "path": [[75.5, 32.2], [77.54, 34.14], [79.65, 35.15], [82.8, 37.2]],
+      "color": "#ff9933",
+      "size": 0.95,
+      "label": "RAFALE",
+      "in": 48.0,
+      "dur": 6.2,
+      "strike": { "to": [79.65, 35.15], "at": 0.52 }
+    },
+
+    {
+      "type": "missile",
+      "from": [92.8, 27.2],
+      "to": [90.91, 29.3],
+      "color": "#ff9933",
+      "dur": 1.9,
+      "arc": 0.22,
+      "in": 53.8
+    },
+    {
+      "type": "missile",
+      "from": [94.1, 27.48],
+      "to": [94.34, 29.3],
+      "color": "#ff9933",
+      "dur": 1.8,
+      "arc": 0.22,
+      "in": 54.1
+    },
+    {
+      "type": "explosion",
+      "at": [90.91, 29.3],
+      "size": 1.2,
+      "air": false,
+      "shake": false,
+      "in": 55.7,
+      "out": 59.5
+    },
+    {
+      "type": "explosion",
+      "at": [94.34, 29.3],
+      "size": 1.2,
+      "air": false,
+      "shake": false,
+      "in": 55.9,
+      "out": 59.5
+    },
+    {
+      "type": "jet",
+      "variant": "fighter",
+      "count": 2,
+      "path": [[89.8, 27.1], [92.6, 27.6], [94.34, 29.3], [98.2, 33.4]],
+      "color": "#ff9933",
+      "size": 0.95,
+      "label": "SU-30MKI",
+      "in": 53.4,
+      "dur": 6.4,
+      "strike": { "to": [94.34, 29.3], "at": 0.50 }
+    },
+
+    {
+      "type": "unit",
+      "variant": "ship",
+      "path": [[80.5, 13.0], [83.5, 12.1]],
+      "color": "#00e5ff",
+      "size": 1.2,
+      "label": "INS VIKRANT",
+      "in": 59.8,
+      "dur": 3.5,
+      "out": 65.5
+    },
+    {
+      "type": "jet",
+      "variant": "drone",
+      "count": 2,
+      "path": [[79.69, 13.07], [85.0, 11.5], [92.8, 11.6], [102.5, 12.5]],
+      "color": "#38bdf8",
+      "size": 0.95,
+      "label": "P-8I ASW",
+      "in": 60.0,
+      "dur": 6.5,
+      "strike": { "to": [85.0, 11.5], "at": 0.25 }
+    },
+    {
+      "type": "missile",
+      "from": [83.5, 12.1],
+      "to": [85.0, 11.5],
+      "color": "#00e5ff",
+      "dur": 1.3,
+      "arc": 0.16,
+      "in": 61.0
+    },
+    {
+      "type": "explosion",
+      "at": [85.0, 11.5],
+      "size": 1.3,
+      "air": false,
+      "shake": true,
+      "in": 62.3,
+      "out": 65.5
+    },
+    {
+      "type": "explosion",
+      "at": [80.8, 5.2],
+      "size": 1.15,
+      "air": false,
+      "shake": false,
+      "in": 62.7,
+      "out": 65.5
+    }
+  ],
+  "captions": [
+    [4.1, 9.6, "Nearly 80% of China's crude oil sails directly past India toward Malacca."],
+    [9.7, 15.8, "Through Singapore Strait, giant tankers squeeze down into a 2.8 kilometer bottleneck."],
+    [16.0, 22.8, "From Port Blair and INS Baaz, India locks both critical Andaman Sea entrances."],
+    [23.0, 30.8, "Expanding carrier blockade lines to Sunda and Lombok denies rerouted tankers every deep-water escape."],
+    [31.0, 38.8, "China retaliates through Myanmar and Gwadar pipelines while pushing submarines into the Indian Ocean."],
+    [39.0, 46.8, "At the same time, Beijing applies dual-front pressure across Ladakh and Arunachal Pradesh."],
+    [47.0, 52.8, "In Ladakh, air defense intercepts strikes while Rafales and armor hit forward depots."],
+    [53.0, 58.9, "From Assam and Arunachal, BrahMos and Su-30MKIs strike Tibet staging airfields."],
+    [59.0, 65.7, "At sea, INS Vikrant and P-8I aircraft hunt hostile submarines to enforce the blockade."],
+    [65.9, 74.6, "Commanding the Andaman gateway while defending the Himalayas makes geography India's decisive strategic lever."]
+  ],
+  "source": "Official Survey of India borders · Maritime & strategic conflict analysis"
+}

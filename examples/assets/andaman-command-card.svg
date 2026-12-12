@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="270" viewBox="0 0 440 270">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a192f"/>
+      <stop offset="100%" stop-color="#040b18"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff9933"/>
+      <stop offset="100%" stop-color="#00e5ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="440" height="270" rx="14" fill="url(#bg)"/>
+  <rect x="0" y="0" width="440" height="5" fill="url(#accent)"/>
+  <!-- Radar rings -->
+  <circle cx="92" cy="142" r="56" fill="none" stroke="#00e5ff" stroke-width="1.5" opacity="0.28"/>
+  <circle cx="92" cy="142" r="38" fill="none" stroke="#00e5ff" stroke-width="1.5" opacity="0.45"/>
+  <circle cx="92" cy="142" r="18" fill="none" stroke="#ff9933" stroke-width="2" opacity="0.75"/>
+  <circle cx="92" cy="142" r="5" fill="#ff9933"/>
+  <path d="M92,142 L138,108 A56,56 0 0,1 146,142 Z" fill="#00e5ff" opacity="0.18"/>
+  <!-- Header pill -->
+  <rect x="24" y="22" width="225" height="28" rx="6" fill="#ff9933" opacity="0.16" stroke="#ff9933"/>
+  <text x="38" y="41" font-family="Montserrat,sans-serif" font-weight="800" font-size="13" fill="#ffb347">TRI-SERVICE COMMAND</text>
+  <!-- Title & bullets -->
+  <text x="172" y="96" font-family="Montserrat,sans-serif" font-weight="900" font-size="22" fill="#f8fafc">PORT BLAIR &amp; INS BAAZ</text>
+  <text x="172" y="124" font-family="Montserrat,sans-serif" font-weight="700" font-size="14" fill="#38bdf8">• P-8I Neptune Maritime Patrol</text>
+  <text x="172" y="149" font-family="Montserrat,sans-serif" font-weight="700" font-size="14" fill="#38bdf8">• Six &amp; Ten Degree Chokehold</text>
+  <text x="172" y="174" font-family="Montserrat,sans-serif" font-weight="700" font-size="14" fill="#38bdf8">• BrahMos Coastal Batteries</text>
+  <rect x="24" y="210" width="392" height="36" rx="8" fill="#0f294a" stroke="#1e3a5f"/>
+  <text x="220" y="233" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="14" fill="#e2e8f0">160 KM FROM NORTHERN SUMATRA ENTRANCE</text>
+</svg>

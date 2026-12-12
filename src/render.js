@@ -27,17 +27,22 @@ function sizedSvg(buf) {
 
 export async function prepare(sceneInput, baseDir = process.cwd()) {
   const scene = normalizeScene(sceneInput);
-  const mediaMap = new Map();
-  const registerMedia = (src) => {
+  const resolveAsset = (src, kind) => {
     const candidates = [resolve(baseDir, src), resolve(ROOT, src), resolve(process.cwd(), src)];
     const found = candidates.find((p) => existsSync(p));
-    if (!found) throw new Error(`Image file not found: "${src}" (checked ${baseDir})`);
+    if (!found) throw new Error(`${kind} file not found: "${src}" (checked ${baseDir})`);
+    return found;
+  };
+  const mediaMap = new Map();
+  const registerMedia = (src) => {
+    const found = resolveAsset(src, 'Image');
     for (const [id, info] of mediaMap) if (info.path === found) return id;
     const ext = extname(found).toLowerCase() || '.png';
     const id = `m${mediaMap.size}${ext}`;
     mediaMap.set(id, { path: found, type: TYPES[ext] || 'image/png' });
     return id;
   };
+  if (scene.audio) scene.audio = resolveAsset(scene.audio, 'Audio');
   if (Array.isArray(scene.images) && scene.images.length) {
     scene.images = scene.images.map((im) => ({ ...im, _mediaId: registerMedia(im.src) }));
   }
@@ -230,8 +235,8 @@ export async function render(sceneInput, out, { at, onProgress, previewWidth, ba
     : hasNvenc
       ? ['-c:v', 'h264_nvenc', '-pix_fmt', 'yuv420p', '-cq', '18', '-preset', 'p6', '-movflags', '+faststart']
       : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', lowMem ? 'fast' : 'medium', ...(lowMem ? ['-threads', '1'] : []), '-movflags', '+faststart'];
-  // An optional soundtrack is muxed into .mp4 and cut to the video length.
-  const audio = ext === '.mp4' && payload.audio ? ['-i', payload.audio, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-map', '0:v', '-map', '1:a'] : [];
+  // An optional soundtrack is padded/clamped via apad + -shortest so short voiceovers never truncate the video.
+  const audio = ext === '.mp4' && payload.audio ? ['-i', payload.audio, '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-map', '0:v', '-map', '1:a'] : [];
   const { proc, done } = ffmpeg(['-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(payload.fps), '-i', '-', ...audio, ...codec, out]);
   const total = Math.round(payload.duration * payload.fps);
   const chunkSize = os.totalmem() < 4e9 ? 450 : 1500;

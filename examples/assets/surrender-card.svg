@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300">
+  <defs>
+    <linearGradient id="arch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1c1917"/>
+      <stop offset="100%" stop-color="#0c0a09"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="300" fill="url(#arch)"/>
+  <!-- Sepia archival grid -->
+  <rect x="16" y="16" width="448" height="268" rx="8" fill="none" stroke="#d97706" stroke-width="2" opacity="0.5"/>
+  <!-- Indian tricolour & Bangladesh emerald ribbon -->
+  <rect x="34" y="34" width="60" height="12" fill="#ff9933"/>
+  <rect x="34" y="46" width="60" height="12" fill="#f8fafc"/>
+  <rect x="34" y="58" width="60" height="12" fill="#16a34a"/>
+  <rect x="108" y="34" width="60" height="36" fill="#006a4e"/>
+  <circle cx="136" cy="52" r="11" fill="#f42a41"/>
+  <!-- Stylized document seal -->
+  <text x="34" y="114" font-family="Cinzel,serif" font-weight="700" font-size="22" fill="#fef3c7">INSTRUMENT OF SURRENDER</text>
+  <line x1="34" y1="128" x2="446" y2="128" stroke="#f59e0b" stroke-width="1.5" opacity="0.6"/>
+  <text x="34" y="160" font-family="Montserrat,sans-serif" font-weight="700" font-size="16" fill="#e7e5e4">RAMNA RACE COURSE, DACCA</text>
+  <text x="34" y="186" font-family="Montserrat,sans-serif" font-weight="600" font-size="14" fill="#a8a29e">16 DECEMBER 1971 · 16:31 HRS IST</text>
+  <rect x="34" y="212" width="180" height="46" rx="6" fill="#10b981" opacity="0.18" stroke="#10b981"/>
+  <text x="124" y="241" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="900" font-size="20" fill="#34d399">93,000 TROOPS</text>
+  <circle cx="388" cy="222" r="36" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="4 3" opacity="0.8"/>
+  <text x="388" y="227" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="900" font-size="13" fill="#f87171">SIGNED</text>
+</svg>

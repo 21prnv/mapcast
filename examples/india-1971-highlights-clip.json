@@ -1,0 +1,120 @@
+{
+  "aspect": "16:9",
+  "duration": 18,
+  "fps": 30,
+  "basemap": "satellite",
+  "pov": "ind",
+  "camera": {
+    "move": "keyframes",
+    "keyframes": [
+      { "t": 0.0, "lon": 79.5, "lat": 24.5, "span": 36.0, "hold": 1.8 },
+      { "t": 3.8, "lon": 74.8, "lat": 32.3, "span": 4.2, "hold": 2.4 },
+      { "t": 8.0, "lon": 69.2, "lat": 24.8, "span": 8.6, "hold": 2.2 },
+      { "t": 12.2, "lon": 90.4, "lat": 23.95, "span": 5.8, "hold": 2.4 },
+      { "t": 16.0, "lon": 82.0, "lat": 24.5, "span": 33.0, "hold": 2.0 }
+    ]
+  },
+  "highlights": [
+    {
+      "country": "India",
+      "style": "highlight",
+      "color": "#ff9933",
+      "opacity": 0.1,
+      "label": false,
+      "border": { "color": "#ff9933", "width": 2.6, "glow": 0.55 },
+      "start": 0
+    },
+    {
+      "country": "Pakistan",
+      "style": "solid",
+      "color": "#ef4444",
+      "opacity": 0.09,
+      "label": false,
+      "border": { "color": "#ef4444", "width": 2.0, "glow": 0.35 },
+      "start": 0.3
+    },
+    {
+      "country": "Bangladesh",
+      "style": "solid",
+      "color": "#10b981",
+      "opacity": 0.12,
+      "label": false,
+      "border": { "color": "#22c55e", "width": 2.4, "glow": 0.5 },
+      "start": 0.5
+    }
+  ],
+  "effects": {
+    "grade": "natural",
+    "vignette": 0.38,
+    "grain": 0.28,
+    "borders": true,
+    "grid": { "opacity": 0.1 }
+  },
+  "titles": [
+    { "text": "1971 LIBERATION · MULTI-THEATER BRIEFING", "x": 0.5, "y": 0.06, "size": 46, "color": "#f8fafc", "glow": "#ff9933", "in": 0.2, "out": 17.8 }
+  ],
+  "timeline": {
+    "y": 0.14,
+    "width": 0.76,
+    "color": "#ff9933",
+    "in": 0.3,
+    "out": 17.8,
+    "stops": [
+      { "t": 0.4, "label": "TWO FRONTS", "sub": "1,600 km Split" },
+      { "t": 3.8, "label": "WEST SECTOR", "sub": "Chhamb & Shakargarh" },
+      { "t": 8.0, "label": "KARACHI & THAR", "sub": "Trident & Air Heat" },
+      { "t": 12.2, "label": "TANGAIL & DACCA", "sub": "Airdrop & Surrender" },
+      { "t": 16.0, "label": "DEC 16", "sub": "93,000 POWs" }
+    ]
+  },
+  "counters": [
+    { "value": 93000, "after": "Pakistani Troops Surrendered", "x": 0.18, "y": 0.68, "size": 74, "color": "#22c55e", "glow": "#22c55e", "dur": 1.6, "in": 15.8, "out": 17.8 }
+  ],
+  "images": [
+    {
+      "src": "assets/surrender-card.svg",
+      "at": [90.41, 23.73],
+      "dx": 130,
+      "dy": -45,
+      "width": 230,
+      "radius": 10,
+      "color": "#22c55e",
+      "caption": "INSTRUMENT OF SURRENDER",
+      "credit": "Source: Historical Archive · 16 Dec 1971",
+      "in": 12.6,
+      "out": 17.7
+    }
+  ],
+  "callouts": [
+    { "at": [74.34, 32.7], "title": "PAK CAPTURES CHHAMB", "sub": "Retaliatory Push to Tawi", "dx": -120, "dy": -65, "color": "red", "in": 3.8, "out": 7.0 },
+    { "at": [75.15, 32.22], "title": "INDIA TAKES SHAKARGARH", "sub": "~1,300 km² Salient Captured", "dx": 125, "dy": 65, "color": "saffron", "in": 4.2, "out": 7.0 },
+    {
+      "at": [66.98, 24.82],
+      "title": "OP TRIDENT · KARACHI",
+      "sub": "P-15 Styx Strike & Sea Route",
+      "image": { "src": "assets/ins-vikrant-crest.svg", "size": 38, "radius": 8 },
+      "dx": -115,
+      "dy": -75,
+      "color": "cyan",
+      "in": 8.0,
+      "out": 11.2
+    }
+  ],
+  "war": [
+    { "type": "capture", "poly": [[74.16, 32.85], [74.46, 32.72], [74.42, 32.6], [74.14, 32.7]], "color": "#ef4444", "dir": 0, "in": 3.9, "dur": 1.8, "out": 15.5 },
+    { "type": "capture", "poly": [[74.92, 32.45], [75.34, 32.44], [75.46, 32.26], [75.42, 32.02], [75.05, 32.04], [74.85, 32.22]], "color": "#ff9933", "dir": 180, "in": 4.3, "dur": 2.0, "out": 15.5 },
+
+    { "type": "heatmap", "points": [[67.0, 24.82, 1.5], [70.12, 27.53, 1.2], [68.4, 26.2, 0.9]], "r": 1.15, "color": "#ff5522", "in": 7.8, "dur": 1.6, "out": 11.5 },
+    { "type": "route", "path": [[70.0, 20.8], [67.8, 23.6], [67.02, 24.8]], "color": "#00e5ff", "width": 5, "icon": "ship", "dash": true, "in": 7.6, "dur": 2.2, "out": 11.4 },
+
+    { "type": "airdrop", "at": [89.92, 24.25], "r": 0.35, "count": 8, "color": "#00e5ff", "in": 11.8, "dur": 2.8, "out": 15.2 },
+    { "type": "capture", "poly": [[89.1, 24.8], [91.3, 24.7], [91.8, 22.8], [90.2, 22.4], [88.9, 23.1]], "color": "#10b981", "dir": 110, "in": 12.2, "dur": 2.6, "out": 17.8 },
+    { "type": "jet", "variant": "fighter", "count": 2, "path": [[92.5, 24.5], [90.41, 23.76], [85.2, 22.2]], "color": "#ff9933", "size": 0.9, "in": 11.8, "dur": 3.6, "strike": { "to": [90.41, 23.76], "at": 0.25 } }
+  ],
+  "captions": [
+    [0.5, 3.6, "Pakistan struck across Chhamb while India counter-attacked Shakargarh and Kargil."],
+    [7.8, 11.8, "At Karachi and Longewala, missiles and airstrikes lit up the western conflict zone."],
+    [12.0, 17.6, "Paratroopers dropped at Tangail before Pakistan surrendered 93,000 troops in Dhaka."]
+  ],
+  "source": "Official Survey of India borders · Historical records, 1971 War"
+}

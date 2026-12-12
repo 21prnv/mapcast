@@ -1,0 +1,27 @@
+{
+  "aspect": "9:16",
+  "duration": 20,
+  "basemap": "satellite",
+  "camera": "fly",
+  "highlights": [
+    { "country": "Egypt", "style": "highlight", "color": "#ffb02e" },
+    { "country": "Saudi Arabia", "style": "highlight", "color": "#39d353" },
+    { "country": "Italy", "style": "highlight", "color": "#35d6ff" }
+  ],
+  "titles": [
+    { "text": "The Suez Canal", "x": 0.5, "y": 0.16, "size": 90, "glow": "#ffb02e", "in": 0.3, "out": 6.5 },
+    { "text": "Global Chokepoint", "x": 0.5, "y": 0.16, "size": 84, "glow": "#39d353", "in": 6.8, "out": 13.5 },
+    { "text": "7,000 km Saved", "x": 0.5, "y": 0.16, "size": 88, "glow": "#35d6ff", "in": 13.8, "out": 19.8 }
+  ],
+  "counters": [
+    { "value": 12, "suffix": "%", "after": "of all global trade passes here", "x": 0.5, "y": 0.25, "size": 110, "glow": "#ffb02e", "dur": 1.2, "in": 0.8, "out": 6.5 },
+    { "value": 20000, "suffix": "+", "after": "ships cross every year", "x": 0.5, "y": 0.25, "size": 106, "glow": "#39d353", "dur": 1.2, "in": 7.2, "out": 13.5 },
+    { "value": 10, "suffix": " days", "after": "saved vs. Africa route", "x": 0.5, "y": 0.25, "size": 106, "glow": "#35d6ff", "dur": 1.0, "in": 14.2, "out": 19.8 }
+  ],
+  "captions": [
+    [0.3, 6.5, "Twelve percent of all global trade squeezes through Egypt Suez Canal"],
+    [6.8, 13.5, "Over twenty thousand ships cross between Asia and Europe every year"],
+    [13.8, 19.8, "Saving ten days and seven thousand kilometers around Africa"]
+  ],
+  "source": "Source: Suez Canal Authority & UNCTAD"
+}

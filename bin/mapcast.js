@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile, stat } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { render } from '../src/render.js';
 
 const HELP = `mapcast: animated map videos and images from a JSON scene
@@ -57,8 +58,10 @@ async function main() {
     process.exit(1);
   }
   const started = Date.now();
+  const baseDir = opts._[0] && opts._[0] !== '-' ? dirname(resolve(opts._[0])) : process.cwd();
   const res = await render(scene, opts.out, {
     at: opts.at != null ? +opts.at : undefined,
+    baseDir,
     onProgress: (i, n) => process.stderr.isTTY && process.stderr.write(`\rrendering frame ${i}/${n}`),
   });
   if (process.stderr.isTTY) process.stderr.write('\n');

@@ -45,7 +45,9 @@ export async function loadRegions() {
   if (regions) return regions;
   const name = 'ne_10m_admin_1_states_provinces';
   const buf = await cachedFetch(`${NE_BASE}${name}.geojson`, `natural-earth/${name}.geojson`);
-  regions = JSON.parse(buf.toString('utf8')).features;
+  regions = JSON.parse(buf.toString('utf8')).features.filter(
+    (f) => !(f.properties.adm0_a3 === 'PAK' && /azad|northern|kashmir|gilgit/i.test(f.properties.name || '')),
+  );
   return regions;
 }
 
@@ -60,24 +62,21 @@ export function findRegion(features, query, countryCode) {
     || (countryCode && pool.find((f) => norm(f.properties.postal) === q))
     || pool.find((f) => names(f.properties).some((n) => n.startsWith(q)));
   if (!hit) throw new Error(`Unknown state or province "${query}"${countryCode ? ` in ${countryCode}` : ''}. Use its name ("California", "Maharashtra") or ISO code ("US-CA", "IN-MH").`);
+  if (hit.properties.adm0_a3 === 'IND' && /jammu|kashmir|ladakh/i.test(hit.properties.name || '')) {
+    throw new Error(`Region "${hit.properties.name}" uses clipped admin-1 borders; use { "country": "India" } with camera keyframes so official undivided India borders are preserved.`);
+  }
   return hit;
 }
 
-// Resolve every highlight to a country or region feature. Borders follow the highlighted country's own
-// official view when Natural Earth has one (pov "auto"), e.g. India's map shows all of Kashmir.
-export async function resolveHighlights(highlights, pov = 'auto') {
-  const base = await loadCountries('default');
+// Resolve every highlight to a country or region feature. Unconditionally lock to India's official
+// point-of-view borders (`ind`) so Kashmir, Ladakh, and Arunachal Pradesh are never clipped.
+export async function resolveHighlights(highlights) {
+  const all = await loadCountries('ind');
   const regionHits = await Promise.all(highlights.map(async (h) => {
     if (!h.region) return null;
-    const code = h.country ? findCountry(base, h.country).properties.ADM0_A3 : undefined;
+    const code = h.country ? findCountry(all, h.country).properties.ADM0_A3 : undefined;
     return findRegion(await loadRegions(), h.region, code);
   }));
-  const codes = highlights.map((h, i) => (regionHits[i] ? regionHits[i].properties.adm0_a3 : findCountry(base, h.country).properties.ADM0_A3));
-  if (pov === 'auto') {
-    const own = [...new Set(codes.map((c) => c.toLowerCase()))];
-    pov = own.length === 1 && POVS.includes(own[0]) ? own[0] : 'default';
-  }
-  const all = pov === 'default' ? base : await loadCountries(pov);
   return { all, matched: highlights.map((h, i) => regionHits[i] ?? findCountry(all, h.country)) };
 }
 

@@ -1,0 +1,173 @@
+{
+  "aspect": "16:9",
+  "duration": 12,
+  "fps": 30,
+  "basemap": "bluemarble",
+  "pov": "ind",
+  "camera": {
+    "move": "keyframes",
+    "keyframes": [
+      { "t": 0.0, "lon": 83.0, "lat": 10.5, "span": 34.0, "hold": 1.6 },
+      { "t": 4.2, "lon": 98.5, "lat": 5.5, "span": 16.0, "hold": 1.6 },
+      { "t": 7.6, "lon": 102.0, "lat": 1.6, "span": 11.5, "hold": 2.4 },
+      { "t": 11.2, "lon": 104.0, "lat": 3.5, "span": 13.0, "hold": 0.8 }
+    ]
+  },
+  "highlights": [
+    {
+      "country": "India",
+      "style": "highlight",
+      "color": "#ff9933",
+      "opacity": 0.14,
+      "label": false,
+      "border": { "color": "#ff9933", "width": 2.6, "glow": 0.55 },
+      "start": 0
+    },
+    {
+      "country": "Indonesia",
+      "style": "solid",
+      "color": "#0ea5e9",
+      "opacity": 0.12,
+      "label": false,
+      "border": { "color": "#38bdf8", "width": 2.0, "glow": 0.35 },
+      "start": 0.4
+    },
+    {
+      "country": "Malaysia",
+      "style": "solid",
+      "color": "#10b981",
+      "opacity": 0.14,
+      "label": false,
+      "border": { "color": "#22c55e", "width": 2.2, "glow": 0.45 },
+      "start": 0.6
+    },
+    {
+      "country": "Singapore",
+      "style": "solid",
+      "color": "#facc15",
+      "opacity": 0.25,
+      "label": false,
+      "border": { "color": "#facc15", "width": 2.4, "glow": 0.6 },
+      "start": 0.8
+    }
+  ],
+  "effects": {
+    "grade": "natural",
+    "vignette": 0.4,
+    "grain": 0.32,
+    "borders": true,
+    "grid": { "opacity": 0.12 }
+  },
+  "titles": [
+    { "text": "STRAIT OF MALACCA · MARITIME CHOKEPOINT", "x": 0.46, "y": 0.06, "size": 46, "color": "#f8fafc", "glow": "#00e5ff", "in": 0.3, "out": 11.8 }
+  ],
+  "timeline": {
+    "y": 0.14,
+    "width": 0.72,
+    "color": "#00e5ff",
+    "in": 0.4,
+    "out": 11.8,
+    "stops": [
+      { "t": 0.5, "label": "INDIAN OCEAN", "sub": "Persian Gulf Oil" },
+      { "t": 3.5, "label": "NICOBAR GATE", "sub": "Indian Watch" },
+      { "t": 6.5, "label": "MALACCA STRAIT", "sub": "2.8 km Bottleneck" },
+      { "t": 9.5, "label": "PACIFIC OUTBOUND", "sub": "East Asia Supply" }
+    ]
+  },
+  "counters": [
+    { "value": 90, "suffix": "K+", "after": "Vessels Annually", "x": 0.16, "y": 0.72, "size": 76, "color": "#00e5ff", "glow": "#00e5ff", "dur": 2.4, "in": 6.2, "out": 11.6 }
+  ],
+  "images": [
+    {
+      "src": "assets/source-badge.svg",
+      "x": 0.93,
+      "y": 0.11,
+      "width": 84,
+      "height": 84,
+      "radius": 999,
+      "border": "#38bdf8",
+      "in": 0.2,
+      "out": 11.9
+    },
+    {
+      "src": "assets/malacca-chokepoint.svg",
+      "at": [100.8, 3.0],
+      "dx": -125,
+      "dy": 55,
+      "width": 235,
+      "radius": 10,
+      "color": "#00e5ff",
+      "caption": "GLOBAL OIL & TRADE ARTERY",
+      "credit": "Source: UNCTAD Maritime Review",
+      "in": 4.8,
+      "out": 11.7
+    }
+  ],
+  "callouts": [
+    {
+      "at": [93.8, 7.0],
+      "title": "GREAT NICOBAR CHANNEL",
+      "sub": "India Monitors Western Approach",
+      "dx": -130,
+      "dy": 65,
+      "color": "saffron",
+      "in": 1.6,
+      "out": 7.4
+    },
+    {
+      "at": [103.85, 1.25],
+      "title": "SINGAPORE STRAIT",
+      "sub": "Top Energy Chokepoint in Asia",
+      "image": { "src": "assets/source-badge.svg", "size": 36, "radius": 999 },
+      "dx": 95,
+      "dy": -55,
+      "color": "gold",
+      "in": 6.4,
+      "out": 11.7
+    }
+  ],
+  "war": [
+    {
+      "type": "heatmap",
+      "points": [
+        [100.2, 3.7, 1.1],
+        [101.6, 2.6, 1.4],
+        [103.8, 1.25, 1.6],
+        [104.5, 1.7, 1.0]
+      ],
+      "r": 1.35,
+      "color": "#ff5a2a",
+      "in": 3.5,
+      "dur": 2.0,
+      "out": 11.8
+    },
+    {
+      "type": "route",
+      "path": [[66.0, 17.5], [79.8, 5.8], [94.0, 6.6], [100.5, 3.1], [103.85, 1.25], [109.5, 7.5], [118.0, 21.0]],
+      "color": "#00e5ff",
+      "width": 5.5,
+      "icon": "ship",
+      "dash": true,
+      "in": 0.4,
+      "dur": 5.0,
+      "out": 11.9
+    },
+    {
+      "type": "route",
+      "path": [[77.6, 13.0], [92.8, 11.6], [103.9, 1.35], [116.0, 14.0], [125.0, 28.0]],
+      "color": "#facc15",
+      "width": 3.5,
+      "icon": "plane",
+      "dash": true,
+      "in": 1.2,
+      "dur": 5.5,
+      "out": 11.9
+    }
+  ],
+  "captions": [
+    [0.5, 4.2, "Roughly one third of global seaborne trade passes from the Indian Ocean toward East Asia."],
+    [4.4, 8.2, "Traffic funnels into the narrow Strait of Malacca between Indonesia and Malaysia."],
+    [8.4, 11.7, "Heat intensity peaks near Singapore Strait as ships clear into the Pacific lanes."]
+  ],
+  "source": "Official Survey of India borders · Maritime Transit Feature Demo"
+}

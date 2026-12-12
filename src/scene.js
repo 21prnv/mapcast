@@ -1,8 +1,11 @@
+import { WAR_TYPES } from './page/war.js';
+
 // Scene format: what an AI (or a person) writes. Everything except `highlights` (or `data`) is optional.
 
 export const STYLES = ['solid', 'highlight', 'outline', 'flag'];
-export const MOVES = ['push-in', 'zoom-in', 'static', 'fly', 'globe'];
+export const MOVES = ['push-in', 'zoom-in', 'static', 'fly', 'globe', 'keyframes'];
 export const GRADES = ['natural', 'muted', 'mono'];
+export const WAR_GRADES = ['none', 'nv', 'dusk', 'cold'];
 export const LABEL_ANIMS = ['rise', 'type', 'spread', 'slide', 'pop'];
 export const SCHEMES = {
   reds: ['#fde0d6', '#a50f15'],
@@ -91,8 +94,9 @@ export function normalizeScene(input) {
   // The globe is textured with satellite imagery; a paper map zooms in from a wide view instead.
   if (move === 'globe' && paper) move = 'zoom-in';
   // Flights need time per stop, and the globe dive needs time before the country appears.
-  const duration = input.duration ?? (move === 'fly' ? 1 + 3 * list.length : move === 'globe' ? 7 : 5);
-  if (!(duration > 0 && duration <= 120)) fail('duration must be between 0 and 120 seconds');
+  const duration = input.duration ?? (move === 'fly' ? 1 + 3 * list.length : move === 'globe' ? 7 : move === 'keyframes' && Array.isArray(cam.keyframes) && cam.keyframes.length ? cam.keyframes[cam.keyframes.length - 1].t + (cam.keyframes[cam.keyframes.length - 1].hold ?? 2) : 5);
+  if (!(duration > 0 && duration <= 600)) fail('duration must be between 0 and 600 seconds');
+  if (move === 'keyframes' && (!Array.isArray(cam.keyframes) || cam.keyframes.length < 2)) fail('camera.keyframes needs at least 2 stops');
 
   const effects = input.effects ?? {};
   const grid = effects.grid === true ? {} : effects.grid || null;
@@ -132,17 +136,40 @@ export function normalizeScene(input) {
     width, height, duration,
     fps: input.fps ?? 30,
     basemap,
-    pov: input.pov ?? 'auto',
-    camera: { move, fill: cam.fill ?? 0.72, from: cam.from ?? 0.2 },
+    pov: 'ind',
+    camera: { move, fill: cam.fill ?? 0.72, from: cam.from ?? 0.2, ...(cam.keyframes ? { keyframes: [...cam.keyframes].sort((a, b) => a.t - b.t) } : {}) },
+    ...(input.callouts ? { callouts: input.callouts } : {}),
+    ...(input.images ? { images: input.images } : {}),
+    ...(input.timeline ? { timeline: input.timeline } : {}),
+    ...(input.disclaimer ? { disclaimer: input.disclaimer === true ? {} : input.disclaimer } : {}),
     effects: {
       grade: oneOf(effects.grade ?? 'natural', GRADES, 'effects.grade'),
       vignette: effects.vignette ?? (paper ? 0.3 : 0.45),
       blur: effects.blur ?? 0,
+      grain: effects.grain ?? 0,
       grid: grid && { step: grid.step ?? null, color: color(grid.color, paper ? '#5a4630' : '#bcd8ff'), opacity: grid.opacity ?? 0.28 },
       // Neighbouring borders give context: always useful on paper and for states/provinces.
       borders: effects.borders ?? (paper || highlights.some((h) => h.region)),
+      // Tactical HUD (corner brackets, REC light, timecode, coordinates) and a night-vision / dusk / cold grade.
+      hud: effects.hud ? (effects.hud === true ? {} : effects.hud) : null,
+      warGrade: oneOf(effects.warGrade ?? 'none', WAR_GRADES, 'effects.warGrade'),
+      warGradeStrength: effects.warGradeStrength ?? 0.6,
     },
     legend: fromData?.legend ?? null,
     highlights,
+    titles: Array.isArray(input.titles) ? input.titles : [],
+    counters: Array.isArray(input.counters) ? input.counters : [],
+    captions: Array.isArray(input.captions) ? input.captions : [],
+    source: typeof input.source === 'string' ? input.source : null,
+    audio: typeof input.audio === 'string' ? input.audio : null,
+    grades: Array.isArray(input.grades) ? input.grades : [],
+    icons: Array.isArray(input.icons) ? input.icons : [],
+    rings: Array.isArray(input.rings) ? input.rings : [],
+    pulses: Array.isArray(input.pulses) ? input.pulses : [],
+    arrows: Array.isArray(input.arrows) ? input.arrows : [],
+    war: (Array.isArray(input.war) ? input.war : []).map((e, i) => {
+      if (!e || !WAR_TYPES.includes(e.type)) fail(`war[${i}].type must be one of ${WAR_TYPES.join(', ')}`);
+      return e;
+    }),
   };
 }

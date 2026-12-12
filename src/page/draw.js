@@ -1,6 +1,8 @@
 // Runs inside headless Chromium. Node calls mapcast.init(payload) once, then mapcast.draw(t) per frame.
 // Coordinates are Web Mercator pixels at zoom 0 (the whole world is 256 units wide).
 
+import { drawWar, drawWarScreen, drawWarGrade, drawHud, warCamera } from './war.js';
+
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
@@ -27,6 +29,8 @@ let shapes = []; // one per highlight
 let land = null; // Path2D of every nearby country, for masks and paper maps
 let borderRings = [];
 let paperTexture = null;
+let grainPattern = null;
+const mediaImgs = new Map();
 let missing = 0;
 let layers = new Map(); // per-frame cache of the world drawn with a given filter
 let cam;
@@ -68,6 +72,41 @@ function flyPath([ux0, uy0, w0], [ux1, uy1, w1], rho = 1.4) {
 // `cameraPlan.starts`; the globe move fills `cameraPlan.globe`.
 const cameraPlan = { starts: null, globe: null };
 
+function buildKeyframes(kFit) {
+  const stops = S.camera.keyframes.map((s) => ({
+    t: s.t,
+    cx: ((s.lon + 180) / 360) * 256,
+    cy: mercY(Math.max(-85, Math.min(85, s.lat))),
+    k: s.span ? (W * 360) / (s.span * 256) : kFit,
+    hold: s.hold ?? 0,
+  }));
+  return (t) => {
+    if (t <= stops[0].t) return { cx: stops[0].cx, cy: stops[0].cy, k: stops[0].k };
+    const last = stops[stops.length - 1];
+    if (t >= last.t) {
+      const over = clamp01((t - last.t) / Math.max(1, last.hold || S.duration - last.t || 2));
+      return { cx: last.cx, cy: last.cy, k: last.k * (1 + 0.03 * over) };
+    }
+    let i = 0;
+    while (i < stops.length - 2 && t >= stops[i + 1].t) i++;
+    const a = stops[i], b = stops[i + 1];
+    const holdEnd = Math.min(b.t, a.t + a.hold);
+    if (t < holdEnd) {
+      const hp = (t - a.t) / Math.max(0.01, holdEnd - a.t);
+      return { cx: a.cx, cy: a.cy, k: a.k * (1 + 0.025 * easeInOut(hp)) };
+    }
+    const p = easeInOut(clamp01((t - holdEnd) / Math.max(0.01, b.t - holdEnd)));
+    const holdZoom = a.hold > 0 ? 1.025 : 1;
+    const dist = Math.hypot(b.cx - a.cx, b.cy - a.cy);
+    const hop = dist > 6 ? Math.min(0.45, dist * 0.025) * Math.sin(Math.PI * p) : 0;
+    return {
+      cx: lerp(a.cx, b.cx, p),
+      cy: lerp(a.cy, b.cy, p),
+      k: Math.exp(lerp(Math.log(a.k * holdZoom), Math.log(b.k), p) - hop),
+    };
+  };
+}
+
 function buildCamera() {
   const box = unionBox(S.countries.map((c) => c.frameBox));
   const [cx, cy] = center(box);
@@ -88,8 +127,9 @@ function buildCamera() {
     },
     fly: () => buildFly(),
     globe: () => buildGlobe(cx, cy, kFit),
+    keyframes: () => buildKeyframes(kFit),
   };
-  return S.camera.move === 'fly' || S.camera.move === 'globe' ? moves[S.camera.move]() : moves[S.camera.move];
+  return S.camera.move === 'fly' || S.camera.move === 'globe' || S.camera.move === 'keyframes' ? moves[S.camera.move]() : moves[S.camera.move];
 }
 
 // Visit each highlight in order: hold on it while it animates, then fly to the next.
@@ -168,8 +208,12 @@ function loadImage(src) {
 // that level. Views far apart (a flight between countries) get separate mosaics instead of one huge one.
 // Tiles are downloaded; paper is drawn.
 async function buildMosaics() {
-  const count = Math.max(61, Math.ceil(S.duration * 20));
-  const samples = Array.from({ length: count }, (_, i) => camera((S.duration * i) / (count - 1)));
+  const [wt0, wt1] = S._mosaicWindow || [0, S.duration];
+  const spanDur = Math.max(0, wt1 - wt0);
+  const count = spanDur <= 0.01 ? 1 : Math.max(41, Math.ceil(spanDur * 8));
+  const samples = count === 1
+    ? [camera(wt0)]
+    : Array.from({ length: count }, (_, i) => camera(wt0 + (spanDur * i) / (count - 1)));
   const ks = samples.map((s) => s.k);
   const paper = S.basemap.kind === 'paper';
   const maxZoom = paper ? 20 : S.basemap.maxZoom;
@@ -179,7 +223,7 @@ async function buildMosaics() {
   const jobs = [];
   for (let z = zMin; z <= zMax; z++) {
     const boxes = samples
-      .filter((s) => z === zMin || zFor(s.k) >= z)
+      .filter((s) => z === zMin || Math.abs(zFor(s.k) - z) <= 1)
       .map((s) => [s.cx - W / 2 / s.k, s.cy - H / 2 / s.k, s.cx + W / 2 / s.k, s.cy + H / 2 / s.k]);
     for (const view of mergeBoxes(boxes)) jobs.push(...buildMosaic(z, view, paper));
   }
@@ -300,6 +344,57 @@ function buildPaperTexture() {
   paperTexture = tex;
 }
 
+function buildGrainTexture() {
+  let seed = 1337;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const tex = new OffscreenCanvas(256, 256);
+  const t = tex.getContext('2d');
+  const img = t.createImageData(256, 256);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.round(128 + (rand() - 0.5) * 90);
+    img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255;
+  }
+  t.putImageData(img, 0, 0);
+  grainPattern = ctx.createPattern(tex, 'repeat');
+}
+
+function drawGrain(t, strength) {
+  if (!grainPattern || !strength) return;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'soft-light';
+  ctx.globalAlpha = clamp01(strength) * 0.22;
+  const f = Math.floor(t * 30);
+  const ox = -((f * 73) % 256), oy = -((f * 139) % 256);
+  ctx.translate(ox, oy);
+  ctx.fillStyle = grainPattern;
+  ctx.fillRect(-ox, -oy, W + 256, H + 256);
+  ctx.restore();
+}
+
+async function buildMedia() {
+  const ids = new Set();
+  for (const im of S.images || []) if (im._mediaId) ids.add(im._mediaId);
+  for (const c of S.callouts || []) if (c._mediaId) ids.add(c._mediaId);
+  await Promise.all([...ids].map(async (id) => {
+    const img = await loadImage(`/media/${id}`);
+    if (img) mediaImgs.set(id, img);
+  }));
+}
+
+function drawCroppedImage(img, x, y, w, h, radius, fit = 'cover') {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.clip();
+  const iw = img.naturalWidth || img.width || w;
+  const ih = img.naturalHeight || img.height || h;
+  const s = fit === 'contain' ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih);
+  const dw = iw * s, dh = ih * s;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore();
+}
+
 // ---------- world layers ----------
 
 // `k` is pixels per world unit of the target canvas; line widths are in those pixels.
@@ -342,7 +437,15 @@ function layer(filter) {
     c2.setTransform(...worldTransform(cam));
     c2.fillStyle = S.basemap.kind === 'paper' ? PAPER.sea : '#06101c';
     c2.fillRect(cam.cx - W / cam.k, cam.cy - H / cam.k, (2 * W) / cam.k, (2 * H) / cam.k);
-    for (const lv of levels) c2.drawImage(lv.img, lv.x0, lv.y0, lv.img.width * lv.scale, lv.img.height * lv.scale);
+    for (let i = 0; i < levels.length; i++) {
+      const lv = levels[i];
+      const alpha = i === 0 ? 1 : clamp01((lv.scale * cam.k - 0.72) / 0.16);
+      if (alpha <= 0.01) continue;
+      c2.save();
+      c2.globalAlpha = alpha;
+      c2.drawImage(lv.img, lv.x0, lv.y0, lv.img.width * lv.scale, lv.img.height * lv.scale);
+      c2.restore();
+    }
   } else {
     const raw = layer('raw');
     [l, c2] = pooled(filter);
@@ -838,14 +941,665 @@ function drawGlobe(g) {
 
 // ---------- frame ----------
 
+
+function glowText(txt, x, y, size, { weight = 800, glow = null, color = '#ffffff', align = 'center' } = {}) {
+  ctx.save();
+  ctx.font = `${weight} ${size}px Montserrat, Inter, sans-serif`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  if (glow) {
+    ctx.shadowColor = glow;
+    ctx.fillStyle = glow;
+    for (const b of [size * 0.8, size * 0.4, size * 0.18]) { ctx.shadowBlur = b; ctx.fillText(txt, x, y); }
+  }
+  ctx.shadowColor = 'rgba(0,0,0,0.65)';
+  ctx.shadowBlur = size * 0.18;
+  ctx.shadowOffsetY = size * 0.04;
+  ctx.fillStyle = color;
+  ctx.fillText(txt, x, y);
+  ctx.restore();
+}
+
+function drawOverlays(t) {
+  const vis = (o) => {
+    const i = o.in ?? 0, out = o.out;
+    if (t < i) return 0;
+    const fi = Math.min(1, (t - i) / 0.3);
+    const fo = out === undefined ? 1 : Math.max(0, 1 - Math.max(0, t - out) / 0.3);
+    return fi * fo;
+  };
+
+  for (const G of S.grades || []) {
+    const a = vis(G); if (a <= 0) continue;
+    const st = (G.strength ?? 0.5) * a;
+    ctx.save();
+    if (G.mode === 'dark') {
+      ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${st})`; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(40,40,48,${st})`; ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = G.mode === 'cold' ? `rgba(61,184,255,${st})` : `rgba(255,106,31,${st})`; ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+  }
+  for (const R of S.rings || []) {
+    const a = vis(R); if (a <= 0) continue;
+    const u = Math.min(1, Math.max(0, (t - (R.in ?? 0)) / (R.dur || 0.6)));
+    const x = (R.x ?? 0.5) * W, y = (R.y ?? 0.5) * H, r = (R.r ?? 0.08) * W;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(-0.4);
+    ctx.strokeStyle = R.color || '#ffffff'; ctx.lineWidth = R.width || 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.08, r * 0.92, 0, 0, Math.PI * 2.08 * u); ctx.stroke(); ctx.restore();
+  }
+  for (const P of S.pulses || []) {
+    const a = vis(P); if (a <= 0) continue;
+    const x = (P.x ?? 0.5) * W, y = (P.y ?? 0.5) * H, r = (P.r ?? 0.08) * W;
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const u = ((t - (P.in ?? 0)) * (P.speed || 0.7) + i / 3) % 1;
+      ctx.globalAlpha = (1 - u) * a; ctx.strokeStyle = P.color || '#ff3b30'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(x, y, r * u, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = a; ctx.fillStyle = P.color || '#ff3b30';
+    ctx.beginPath(); ctx.arc(x, y, r * 0.12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  for (const I of S.icons || []) {
+    const a = vis(I); if (a <= 0) continue;
+    const x = (I.x ?? 0.5) * W, y = (I.y ?? 0.5) * H + Math.sin(t * 2 + (I.seed || 0)) * (I.bob ?? 6);
+    const sz = I.size || 100;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(((I.rot || 0) + (I.spin || 0) * t) * Math.PI / 180);
+    ctx.font = `${sz}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(I.emoji, 0, 0); ctx.restore();
+  }
+
+  for (const T of S.titles || []) {
+    const a = vis(T); if (a <= 0) continue;
+    ctx.save(); ctx.globalAlpha = a;
+    glowText(T.text, (T.x ?? 0.5) * W, (T.y ?? 0.22) * H, T.size || 88, { weight: 900, glow: T.glow || '#35d6ff', color: T.color || '#ffffff' });
+    ctx.restore();
+  }
+  for (const C of S.counters || []) {
+    const a = vis(C); if (a <= 0) continue;
+    const u = Math.min(1, Math.max(0, (t - (C.in ?? 0)) / (C.dur || 1.2)));
+    const ease = 1 - Math.pow(1 - u, 3);
+    const val = (C.from ?? 0) + (C.value - (C.from ?? 0)) * ease;
+    const num = val.toLocaleString('en-US', { minimumFractionDigits: C.decimals || 0, maximumFractionDigits: C.decimals || 0 });
+    const x = (C.x ?? 0.5) * W, y = (C.y ?? 0.35) * H, sz = C.size || 108;
+    ctx.save(); ctx.globalAlpha = a;
+    glowText((C.prefix || '') + num + (C.suffix || ''), x, y, sz, { weight: 900, glow: C.glow || '#39d353', color: C.color || '#ffffff' });
+    if (C.before) glowText(C.before, x, y - sz * 0.72, sz * 0.36, { weight: 700 });
+    if (C.after) glowText(C.after, x, y + sz * 0.72, sz * 0.38, { weight: 700 });
+    ctx.restore();
+  }
+  if (S.captions && S.captions.length) {
+    for (const [t0, t1, text] of S.captions) {
+      if (t < t0 || t >= t1) continue;
+      const words = text.split(/\s+/), n = 3, chunks = [];
+      for (let i = 0; i < words.length; i += n) chunks.push(words.slice(i, i + n));
+      if (chunks.length > 1 && chunks[chunks.length - 1].length === 1) chunks[chunks.length - 2].push(...chunks.pop());
+      let w = 0;
+      for (const ch of chunks) {
+        const c0 = t0 + (t1 - t0) * w / words.length, c1 = t0 + (t1 - t0) * (w + ch.length) / words.length;
+        w += ch.length;
+        if (t >= c0 && t < c1) {
+          ctx.save(); ctx.globalAlpha = Math.min(1, (t - c0) / 0.08);
+          glowText(ch.join(' '), W / 2, H * 0.74, 48, { weight: 700 });
+          ctx.restore();
+          break;
+        }
+      }
+      break;
+    }
+  }
+  drawCallouts(t);
+  drawImages(t);
+  drawTimeline(t);
+  if (S.source) {
+    ctx.save(); ctx.globalAlpha = 0.75;
+    glowText(S.source, W / 2, H * 0.945, 24, { weight: 600 });
+    ctx.restore();
+  }
+  drawDisclaimer(t);
+}
+
+const CALLOUT_COLORS = {
+  red: '#ef4444', crimson: '#dc2626', yellow: '#facc15', gold: '#f5c518',
+  orange: '#ff7a2f', saffron: '#ff9933', green: '#22c55e', emerald: '#10b981',
+  teal: '#14b8a6', cyan: '#00e5ff', blue: '#3b82f6', navy: '#1e40af',
+  purple: '#a855f7', pink: '#ec4899', white: '#ffffff', black: '#0f172a',
+};
+
+function drawDisclaimer(t) {
+  const d = S.disclaimer;
+  if (!d) return;
+  const dur = d.dur ?? 3.8;
+  const fadeOutDur = 0.45;
+  if (t > dur + fadeOutDur) return;
+  const fade = t <= dur ? 1 : clamp01(1 - (t - dur) / fadeOutDur);
+  if (fade <= 0.005) return;
+
+  const U = Math.min(W, H) / 1080;
+  const FONT = 'Montserrat, Inter, system-ui, sans-serif';
+  const rawCol = d.color || '#ff9933';
+  const col = CALLOUT_COLORS[rawCol.toLowerCase?.()] || rawCol;
+
+  const title = d.title || 'HISTORICAL & EDUCATIONAL DISCLAIMER';
+  const text = d.text || 'This video is an educational documentary visualization created from publicly documented historical records. All referenced information sources are attached in the description below.\n\nAnimated aircraft, vessels, ground units, strike trajectories, and shaded zones are schematic illustrations for clarity and are not to operational scale. We comply with Indian law and regulations, and all Indian boundaries follow official Survey of India cartography.';
+  const footer = d.footer ?? 'In case of any issue or concern, please email legal@wegenz.in for prompt resolution.';
+
+  const cardW = Math.min(W * 0.80, 1220 * U);
+  const padX = 56 * U;
+  const maxLineW = cardW - padX * 2;
+  const bodySize = 22 * U;
+  const lineH = 33 * U;
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  // Word-wrap paragraphs
+  ctx.font = `500 ${bodySize}px ${FONT}`;
+  const lines = [];
+  const paragraphs = text.split(/\r?\n/);
+  for (let p = 0; p < paragraphs.length; p++) {
+    const para = paragraphs[p].trim();
+    if (!para) {
+      if (lines.length && lines[lines.length - 1] !== null) lines.push(null);
+      continue;
+    }
+    let line = '';
+    for (const word of para.split(/\s+/)) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > maxLineW && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+  }
+
+  let bodyH = 0;
+  for (const ln of lines) bodyH += ln === null ? 16 * U : lineH;
+  const headH = 62 * U;
+  const footH = footer ? 64 * U : 0;
+  const padTop = 44 * U, padBot = 36 * U;
+  const cardH = padTop + headH + bodyH + (footer ? 24 * U + footH : 0) + padBot;
+  const cardX = (W - cardW) / 2;
+  const cardY = (H - cardH) / 2;
+
+  // Dim backdrop
+  ctx.fillStyle = `rgba(4, 8, 16, ${0.84 * fade})`;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle settle transform during crossfade
+  const scale = lerp(0.97, 1, fade);
+  ctx.globalAlpha = fade;
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-W / 2, -H / 2);
+
+  // Frosted dark glass card
+  ctx.fillStyle = 'rgba(9, 15, 28, 0.94)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.lineWidth = 1.6 * U;
+  ctx.shadowColor = 'rgba(0,0,0,0.75)';
+  ctx.shadowBlur = 32 * U;
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 16 * U);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.stroke();
+
+  // Top luminous accent bar
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 16 * U);
+  ctx.clip();
+  ctx.fillStyle = col;
+  ctx.fillRect(cardX, cardY, cardW, 5 * U);
+  ctx.restore();
+
+  // Heading
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = col;
+  ctx.font = `900 ${28 * U}px ${FONT}`;
+  ctx.shadowColor = col; ctx.shadowBlur = 12 * U;
+  ctx.fillText(title, W / 2, cardY + padTop + 18 * U);
+  ctx.shadowBlur = 0;
+
+  // Divider rule
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 1 * U;
+  ctx.beginPath();
+  ctx.moveTo(cardX + padX, cardY + padTop + 44 * U);
+  ctx.lineTo(cardX + cardW - padX, cardY + padTop + 44 * U);
+  ctx.stroke();
+
+  // Body copy
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.95)';
+  ctx.font = `500 ${bodySize}px ${FONT}`;
+  ctx.textBaseline = 'top';
+  let curY = cardY + padTop + headH;
+  for (const ln of lines) {
+    if (ln === null) { curY += 16 * U; continue; }
+    ctx.fillText(ln, W / 2, curY);
+    curY += lineH;
+  }
+
+  // Contact pill footer
+  if (footer) {
+    const fy = curY + 20 * U;
+    const pillW = Math.min(maxLineW, ctx.measureText(footer).width + 64 * U);
+    const pillX = (W - pillW) / 2;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.2 * U;
+    ctx.beginPath();
+    ctx.roundRect(pillX, fy, pillW, 48 * U, 24 * U);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${19 * U}px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(footer, W / 2, fy + 24 * U);
+  }
+  ctx.restore();
+}
+
+function drawCallouts(t) {
+  if (!S.callouts?.length) return;
+  const U = Math.min(W, H) / 1080;
+  const FONT = 'Montserrat, Inter, system-ui, sans-serif';
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const c of S.callouts) {
+    const tIn = c.in ?? 0;
+    const tOut = c.out ?? S.duration;
+    if (t < tIn || t > tOut + 0.4) continue;
+    const pt = warProject(c.at);
+    if (!pt || pt[0] < -120 || pt[0] > W + 120 || pt[1] < -120 || pt[1] > H + 120) continue;
+
+    const fade = clamp01((t - tIn) / 0.18) * (c.out != null ? clamp01((tOut - t) / 0.35) : 1);
+    if (fade <= 0.005) continue;
+    const lineP = clamp01((t - tIn) / 0.28);
+    const boxP = 1 - (1 - clamp01((t - tIn - 0.1) / 0.28)) ** 3;
+    const rawCol = c.color || '#00e5ff';
+    const col = CALLOUT_COLORS[rawCol.toLowerCase?.()] || rawCol;
+
+    const dx = (c.dx ?? 95) * U;
+    const dy = (c.dy ?? -68) * U;
+    const ex = pt[0] + dx, ey = pt[1] + dy;
+    const elbX = Math.abs(dx) > 14 * U ? pt[0] + dx * 0.42 : pt[0];
+    const elbY = ey;
+
+    const s1 = Math.hypot(elbX - pt[0], elbY - pt[1]);
+    const s2 = Math.hypot(ex - elbX, ey - elbY);
+    const total = s1 + s2 || 1;
+    const drawLen = lineP * total;
+
+    ctx.save();
+    ctx.globalAlpha = fade;
+
+    // Pulsing target pin
+    const pulse = ((t - tIn) * 0.9) % 1;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.8 * U;
+    ctx.globalAlpha = fade * (1 - pulse) * 0.75;
+    ctx.beginPath(); ctx.arc(pt[0], pt[1], lerp(4, 17, pulse) * U, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = col;
+    ctx.shadowColor = col; ctx.shadowBlur = 10 * U;
+    ctx.beginPath(); ctx.arc(pt[0], pt[1], 4.8 * U, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(pt[0], pt[1], 2 * U, 0, Math.PI * 2); ctx.fill();
+
+    // Leader polyline
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2 * U; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.shadowColor = col; ctx.shadowBlur = 8 * U;
+    ctx.beginPath();
+    ctx.moveTo(pt[0], pt[1]);
+    if (drawLen <= s1) {
+      const f = drawLen / (s1 || 1);
+      ctx.lineTo(lerp(pt[0], elbX, f), lerp(pt[1], elbY, f));
+    } else {
+      ctx.lineTo(elbX, elbY);
+      const f = (drawLen - s1) / (s2 || 1);
+      ctx.lineTo(lerp(elbX, ex, f), lerp(elbY, ey, f));
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Glass info card
+    if (boxP > 0.01) {
+      const thumbImg = c._mediaId ? mediaImgs.get(c._mediaId) : null;
+      const thumb = thumbImg ? (c._imgSize ?? 38) * U : 0;
+      const thumbGap = thumb ? 10 * U : 0;
+      ctx.font = `800 ${16.5 * U}px ${FONT}`;
+      const tw = ctx.measureText(c.title).width;
+      ctx.font = `600 ${13 * U}px ${FONT}`;
+      const sw = c.sub ? ctx.measureText(c.sub).width : 0;
+      const padX = 14 * U;
+      const cw = Math.max(tw, sw) + padX * 2 + thumb + thumbGap;
+      const ch = Math.max(c.sub ? 48 * U : 32 * U, thumb ? thumb + 12 * U : 0);
+      const alignRight = dx < 0;
+      const bx = Math.max(18 * U, Math.min(W - cw - 18 * U, alignRight ? ex - cw : ex));
+      const by = Math.max(18 * U, Math.min(H - ch - 18 * U, ey - ch / 2));
+
+      ctx.globalAlpha = fade * boxP;
+      ctx.fillStyle = 'rgba(7, 12, 22, 0.88)';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.4 * U;
+      ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      ctx.shadowBlur = 16 * U;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, cw, ch, 6 * U);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.stroke();
+
+      // Side accent bar facing the leader
+      ctx.fillStyle = col;
+      ctx.fillRect(alignRight ? bx + cw - 4 * U : bx, by + 3 * U, 4 * U, ch - 6 * U);
+
+      const contentX = bx + padX - (alignRight ? 2 * U : 0);
+      if (thumbImg) {
+        const ty = by + (ch - thumb) / 2;
+        const tRad = Math.min(thumb / 2, (c._imgRadius ?? 6) * U);
+        drawCroppedImage(thumbImg, contentX, ty, thumb, thumb, tRad, 'cover');
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1 * U;
+        ctx.beginPath();
+        ctx.roundRect(contentX, ty, thumb, thumb, tRad);
+        ctx.stroke();
+      }
+
+      const textX = contentX + thumb + thumbGap;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 ${16.5 * U}px ${FONT}`;
+      ctx.fillText(c.title, textX, c.sub ? by + ch / 2 - 9 * U : by + ch / 2);
+
+      if (c.sub) {
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.92)';
+        ctx.font = `600 ${13 * U}px ${FONT}`;
+        ctx.fillText(c.sub, textX, by + ch / 2 + 10 * U);
+      }
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawImages(t) {
+  if (!S.images?.length) return;
+  const U = Math.min(W, H) / 1080;
+  const FONT = 'Montserrat, Inter, system-ui, sans-serif';
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const im of S.images) {
+    const tIn = im.in ?? 0;
+    const tOut = im.out ?? S.duration;
+    if (t < tIn || t > tOut + 0.4) continue;
+    const img = im._mediaId ? mediaImgs.get(im._mediaId) : null;
+    if (!img) continue;
+
+    const fade = clamp01((t - tIn) / 0.25) * (im.out != null ? clamp01((tOut - t) / 0.35) : 1) * (im.opacity ?? 1);
+    if (fade <= 0.005) continue;
+    const pop = easeOut(clamp01((t - tIn) / 0.32));
+
+    const iw = (im.width ?? 230) * U;
+    const natW = img.naturalWidth || img.width || iw;
+    const natH = img.naturalHeight || img.height || iw;
+    const ih = im.height ? im.height * U : iw * (natH / Math.max(1, natW));
+    const hasFooter = !!(im.caption || im.credit);
+    const footerH = hasFooter ? ((im.caption ? 20 * U : 0) + (im.credit ? 16 * U : 0) + 10 * U) : 0;
+    const pad = 7 * U;
+    const cardW = iw + pad * 2;
+    const cardH = ih + pad * 2 + footerH;
+
+    const rawCol = im.color || '#00e5ff';
+    const col = CALLOUT_COLORS[rawCol.toLowerCase?.()] || rawCol;
+
+    let bx, by;
+    if (im.at) {
+      const pt = warProject(im.at);
+      if (!pt || pt[0] < -140 || pt[0] > W + 140 || pt[1] < -140 || pt[1] > H + 140) continue;
+      const dx = (im.dx ?? 110) * U;
+      const dy = (im.dy ?? -85) * U;
+      const ex = pt[0] + dx, ey = pt[1] + dy;
+      const elbX = Math.abs(dx) > 14 * U ? pt[0] + dx * 0.42 : pt[0];
+      const lineP = clamp01((t - tIn) / 0.28);
+      const s1 = Math.hypot(elbX - pt[0], ey - pt[1]);
+      const s2 = Math.hypot(ex - elbX, 0);
+      const drawLen = lineP * (s1 + s2 || 1);
+
+      ctx.save();
+      ctx.globalAlpha = fade;
+      const pulse = ((t - tIn) * 0.9) % 1;
+      ctx.strokeStyle = col; ctx.lineWidth = 1.8 * U;
+      ctx.globalAlpha = fade * (1 - pulse) * 0.75;
+      ctx.beginPath(); ctx.arc(pt[0], pt[1], lerp(4, 17, pulse) * U, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10 * U;
+      ctx.beginPath(); ctx.arc(pt[0], pt[1], 4.8 * U, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(pt[0], pt[1], 2 * U, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2 * U; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.shadowColor = col; ctx.shadowBlur = 8 * U;
+      ctx.beginPath(); ctx.moveTo(pt[0], pt[1]);
+      if (drawLen <= s1) {
+        const f = drawLen / (s1 || 1);
+        ctx.lineTo(lerp(pt[0], elbX, f), lerp(pt[1], ey, f));
+      } else {
+        ctx.lineTo(elbX, ey);
+        const f = (drawLen - s1) / (s2 || 1);
+        ctx.lineTo(lerp(elbX, ex, f), ey);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      bx = dx < 0 ? ex - cardW : ex;
+      by = ey - cardH / 2;
+    } else {
+      bx = (im.x ?? 0.85) * W - cardW / 2;
+      by = (im.y ?? 0.22) * H - cardH / 2;
+    }
+    bx = Math.max(18 * U, Math.min(W - cardW - 18 * U, bx));
+    by = Math.max(18 * U, Math.min(H - cardH - 18 * U, by));
+
+    const rad = Math.min(Math.min(iw, ih) / 2, (im.radius ?? 10) * U);
+    const circleMode = (im.radius ?? 10) >= 999 && !hasFooter && Math.abs(iw - ih) < 2 * U;
+
+    ctx.save();
+    ctx.globalAlpha = fade * (0.2 + 0.8 * pop);
+    const scaleCard = lerp(0.94, 1, pop);
+    const cxCard = bx + cardW / 2, cyCard = by + cardH / 2;
+    ctx.translate(cxCard, cyCard);
+    ctx.scale(scaleCard, scaleCard);
+    ctx.translate(-cxCard, -cyCard);
+
+    ctx.fillStyle = 'rgba(7, 12, 22, 0.90)';
+    ctx.shadowColor = 'rgba(0,0,0,0.68)';
+    ctx.shadowBlur = 20 * U;
+    ctx.beginPath();
+    if (circleMode) ctx.arc(cxCard, cyCard, cardW / 2, 0, Math.PI * 2);
+    else ctx.roundRect(bx, by, cardW, cardH, rad + 4 * U);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    if (im.border !== false) {
+      const bRaw = typeof im.border === 'string' ? im.border : col;
+      ctx.strokeStyle = CALLOUT_COLORS[bRaw.toLowerCase?.()] || bRaw;
+      ctx.lineWidth = 1.6 * U;
+      ctx.stroke();
+    }
+
+    drawCroppedImage(img, bx + pad, by + pad, iw, ih, rad, im.fit || 'cover');
+
+    if (hasFooter) {
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      let fy = by + pad + ih + 8 * U;
+      if (im.caption) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `700 ${14.5 * U}px ${FONT}`;
+        ctx.fillText(im.caption, bx + pad + 2 * U, fy, iw - 4 * U);
+        fy += 20 * U;
+      }
+      if (im.credit) {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.92)';
+        ctx.font = `600 ${11.5 * U}px ${FONT}`;
+        ctx.fillText(im.credit, bx + pad + 2 * U, fy, iw - 4 * U);
+      }
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawTimeline(t) {
+  const tl = S.timeline;
+  if (!tl?.stops?.length) return;
+  const stops = [...tl.stops].sort((a, b) => a.t - b.t);
+  const tIn = tl.in ?? 0;
+  const tOut = tl.out ?? S.duration;
+  if (t < tIn || t > tOut + 0.4) return;
+  const U = Math.min(W, H) / 1080;
+  const FONT = 'Montserrat, Inter, system-ui, sans-serif';
+  const fade = clamp01((t - tIn) / 0.35) * (tl.out != null ? clamp01((tOut - t) / 0.4) : 1);
+  if (fade <= 0.005) return;
+
+  const rawCol = tl.color || '#ff9933';
+  const col = CALLOUT_COLORS[rawCol.toLowerCase?.()] || rawCol;
+  const barW = (tl.width ?? 0.72) * W;
+  const x0 = (W - barW) / 2;
+  const y = (tl.y ?? 0.145) * H;
+  const padX = 56 * U;
+  const rail0 = x0 + padX, rail1 = x0 + barW - padX;
+  const railW = Math.max(40 * U, rail1 - rail0);
+
+  let prog = 0;
+  if (t >= stops[stops.length - 1].t) prog = 1;
+  else if (t > stops[0].t && stops.length > 1) {
+    let idx = 0;
+    while (idx < stops.length - 2 && t >= stops[idx + 1].t) idx++;
+    const a = stops[idx], b = stops[idx + 1];
+    const segP = clamp01((t - a.t) / Math.max(0.01, b.t - a.t));
+    prog = (idx + segP) / (stops.length - 1);
+  }
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = fade;
+
+  // Sleek translucent bar card
+  const boxH = stops.some((s) => s.sub) ? 62 * U : 44 * U;
+  const boxTop = y - 20 * U;
+  ctx.fillStyle = 'rgba(7, 12, 22, 0.78)';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+  ctx.lineWidth = 1.2 * U;
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 14 * U;
+  ctx.beginPath();
+  ctx.roundRect(x0, boxTop, barW, boxH, 10 * U);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.stroke();
+
+  // Base rail + active luminous track
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+  ctx.lineWidth = 3.5 * U;
+  ctx.beginPath(); ctx.moveTo(rail0, y); ctx.lineTo(rail1, y); ctx.stroke();
+
+  const curX = rail0 + prog * railW;
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 4 * U;
+  ctx.shadowColor = col; ctx.shadowBlur = 10 * U;
+  ctx.beginPath(); ctx.moveTo(rail0, y); ctx.lineTo(curX, y); ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Milestone nodes & labels
+  const n = stops.length;
+  for (let i = 0; i < n; i++) {
+    const st = stops[i];
+    const sx = n === 1 ? (rail0 + rail1) / 2 : rail0 + (i / (n - 1)) * railW;
+    const reached = t >= st.t - 0.05;
+    const isCurrent = reached && (i === n - 1 || t < stops[i + 1].t);
+
+    if (isCurrent) {
+      const rp = (t * 1.4) % 1;
+      ctx.strokeStyle = col; ctx.lineWidth = 1.8 * U;
+      ctx.globalAlpha = fade * (1 - rp) * 0.85;
+      ctx.beginPath(); ctx.arc(sx, y, lerp(5, 16, rp) * U, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = fade;
+    }
+
+    ctx.fillStyle = reached ? col : '#334155';
+    ctx.beginPath(); ctx.arc(sx, y, (isCurrent ? 6 : 4.5) * U, 0, Math.PI * 2); ctx.fill();
+    if (reached) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(sx, y, 2.2 * U, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = isCurrent ? '#ffffff' : reached ? '#e2e8f0' : 'rgba(148, 163, 184, 0.72)';
+    ctx.font = `${isCurrent ? 800 : 700} ${13.5 * U}px ${FONT}`;
+    ctx.fillText(st.label, sx, y + 10 * U);
+
+    if (st.sub) {
+      ctx.fillStyle = reached ? 'rgba(203, 213, 225, 0.88)' : 'rgba(148, 163, 184, 0.52)';
+      ctx.font = `600 ${11 * U}px ${FONT}`;
+      ctx.fillText(st.sub, sx, y + 26 * U);
+    }
+  }
+  ctx.restore();
+}
+
+// Screen position of a [lon, lat] under the current flat camera (the war layer anchors everything to the map).
+const warProject = ([lon, lat]) => {
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+  const [x, y] = toScreen([((lon + 180) / 360) * 256, mercY(Math.max(-85, Math.min(85, lat)))]);
+  return [x, y];
+};
+
+const coordsText = () => {
+  const lon = (cam.cx / 256) * 360 - 180;
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * cam.cy) / 256))) * 180) / Math.PI;
+  return `${Math.abs(lat).toFixed(2)}\u00b0${lat >= 0 ? 'N' : 'S'}  ${Math.abs(lon).toFixed(2)}\u00b0${lon >= 0 ? 'E' : 'W'}`;
+};
+
+// Explosions shake the whole frame: redraw a snapshot of it, nudged.
+function applyShake(fx) {
+  if (Math.abs(fx.dx) + Math.abs(fx.dy) < 0.15) return;
+  const [snap, sctx] = pooled('shake');
+  sctx.drawImage(canvas, 0, 0);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(snap, fx.dx, fx.dy);
+  ctx.restore();
+}
+
 function draw(t) {
   cam = camera(t);
   layers = new Map();
   const g = cameraPlan.globe?.at(t);
+  const fx = warCamera(S.war, t, W, H);
   if (g && g.alpha >= 1) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawGlobe(g);
     drawVignette(S.effects.vignette);
+    drawOverlays(t); // titles, counters and captions also play during the dive
     return;
   }
   drawFlat(t);
@@ -857,9 +1611,17 @@ function draw(t) {
     ctx.drawImage(paperTexture, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
   }
+  if (S.war?.length) drawWar(ctx, S.war, t, W, H, warProject);
   drawVignette(S.effects.vignette);
+  drawWarGrade(ctx, W, H, S.effects.warGrade, S.effects.warGradeStrength);
+  applyShake(fx);
+  drawWarScreen(ctx, fx, W, H);
+  if (S.effects.grain > 0) drawGrain(t, S.effects.grain);
+  if (S.effects.hud) drawHud(ctx, W, H, t, { ...S.effects.hud, coords: coordsText() });
+  drawOverlays(t);
 }
 
+// overlays hook
 function drawFlat(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
@@ -904,10 +1666,12 @@ window.mapcast = {
     camera = buildCamera();
     buildContext();
     if (S.basemap.kind === 'paper') buildPaperTexture();
+    if (S.effects.grain > 0) buildGrainTexture();
     await Promise.all([
       buildShapes(),
       buildMosaics(),
       buildGlobe3D(),
+      buildMedia(),
       document.fonts.load('700 40px Montserrat'),
       document.fonts.load('700 40px Cinzel'),
     ]);

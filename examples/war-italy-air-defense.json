@@ -1,0 +1,16 @@
+{
+  "aspect": "16:9",
+  "duration": 14,
+  "basemap": "satellite",
+  "camera": "push-in",
+  "highlights": [{ "country": "Italy", "style": "highlight", "color": "#35d6ff", "label": false }],
+  "effects": { "hud": { "title": "AIR DEFENCE DRILL", "subtitle": "TRAINING SCENARIO" }, "vignette": 0.5 },
+  "titles": [{ "text": "Air Defence Drill", "x": 0.5, "y": 0.2, "size": 80, "glow": "#35d6ff", "in": 0.5, "out": 5 }],
+  "war": [
+    { "type": "banner", "text": "EXERCISE", "sub": "SIMULATED MISSILE ALERT", "in": 0.4, "out": 5, "siren": true },
+    { "type": "radar", "at": [12.5, 41.9], "r": 3, "in": 0.6, "out": 13, "label": "RADAR" },
+    { "type": "jet", "variant": "fighter", "count": 3, "path": [[8.2, 40.2], [11.5, 42.2], [14.8, 43.8]], "in": 1, "dur": 8, "label": "CAP" },
+    { "type": "missile", "from": [18.5, 38.5], "to": [12.5, 41.9], "in": 4.5, "dur": 4, "label": "INBOUND", "intercept": { "from": [13.5, 41.2], "at": 0.65 } },
+    { "type": "jet", "variant": "bomber", "path": [[7.5, 44.5], [10.5, 44.1], [13.5, 43.4]], "in": 3, "dur": 8, "strike": { "to": [13.9, 42.9], "at": 0.7 } }
+  ]
+}

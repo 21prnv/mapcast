@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -150,9 +150,11 @@ async function synthesizeSegment(cfg, model, voice, style, text, outWav) {
 }
 
 export function detectSilences(wavPath, noiseDb = -34, minDur = 0.45) {
-  const stderr = execFileSync('ffmpeg', [
+  const res = spawnSync('ffmpeg', [
     '-hide_banner', '-i', wavPath, '-af', `silencedetect=noise=${noiseDb}dB:d=${minDur}`, '-f', 'null', '-',
-  ], { encoding: 'utf8', stdio: ['ignore', 'ignore', 'pipe'] });
+  ], { encoding: 'utf8' });
+  if (res.status !== 0) throw new Error(`ffmpeg silencedetect failed: ${res.stderr || ''}`);
+  const stderr = res.stderr || '';
   const total = wavDurationSec(wavPath);
   const gaps = [];
   let start = null;

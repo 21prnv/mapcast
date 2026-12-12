@@ -239,8 +239,9 @@ export async function render(sceneInput, out, { at, onProgress, previewWidth, ba
   const audio = ext === '.mp4' && payload.audio ? ['-i', payload.audio, '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-map', '0:v', '-map', '1:a'] : [];
   const { proc, done } = ffmpeg(['-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(payload.fps), '-i', '-', ...audio, ...codec, out]);
   const total = Math.round(payload.duration * payload.fps);
-  const chunkSize = os.totalmem() < 4e9 ? 450 : 1500;
-  const workers = total >= 16 ? Math.min(total > chunkSize ? 2 : 3, Math.max(1, os.cpus().length)) : 1;
+  const chunkSize = lowMem ? 450 : 1200;
+  const maxWorkers = Number(process.env.MAPCAST_WORKERS) || (lowMem ? 2 : os.totalmem() >= 12e9 ? 4 : 3);
+  const workers = total >= 16 ? Math.min(maxWorkers, Math.max(1, os.cpus().length)) : 1;
   let written = 0, preview;
   const usedAttrs = new Set();
   try {
@@ -253,7 +254,7 @@ export async function render(sceneInput, out, { at, onProgress, previewWidth, ba
       const chunkWorkers = Math.min(workers, endF - startF);
       const sessions = [];
       try {
-        for (let w = 0; w < chunkWorkers; w++) sessions.push(await openPage(chunkPayload));
+        await Promise.all(Array.from({ length: chunkWorkers }, async () => { sessions.push(await openPage(chunkPayload)); }));
         if (chunkPayload.attribution) {
           for (const part of chunkPayload.attribution.split('; ')) if (part) usedAttrs.add(part);
         }

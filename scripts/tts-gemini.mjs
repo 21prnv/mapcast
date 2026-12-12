@@ -27,12 +27,14 @@ function loadApiConfig() {
 
 function parseArgs(argv) {
   const opts = {
+    mode: 'single',
     voice: 'Charon',
     style: 'Speak in a focused, authoritative, crisp geopolitical documentary narrator voice with steady medium-fast pacing and clean pauses.',
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-o' || a === '--out') opts.out = argv[++i];
+    else if (a === '--mode') opts.mode = argv[++i];
     else if (a === '--voice') opts.voice = argv[++i];
     else if (a === '--model') opts.model = argv[++i];
     else if (a === '--style') opts.style = argv[++i];
@@ -40,15 +42,18 @@ function parseArgs(argv) {
     else if (a === '--test') opts.testText = argv[++i];
     else if (!a.startsWith('--')) opts.scene = a;
   }
+  if (!['single', 'chunks'].includes(opts.mode)) {
+    throw new Error(`--mode must be "single" (1 request) or "chunks" (per-cue requests), got "${opts.mode}"`);
+  }
   if ((!opts.scene && !opts.testText) || !opts.out) {
-    console.error('Usage: node scripts/tts-gemini.mjs <scene.json> -o <out.m4a|out.wav> [--voice Charon] [--model ...] [--script overrides.json]');
+    console.error('Usage: node scripts/tts-gemini.mjs <scene.json> -o <out.m4a|out.wav> [--mode single|chunks] [--voice Charon] [--model ...] [--script overrides.json]');
     console.error('   or: node scripts/tts-gemini.mjs --test "Hello" -o /tmp/test.wav [--voice Charon] [--model ...]');
     process.exit(1);
   }
   return opts;
 }
 
-function toSpokenText(text) {
+export function toSpokenText(text) {
   return String(text)
     .replace(/\b(\d+)\.(\d+)\b/g, '$1 point $2')
     .replace(/(\d+)\s*%/g, '$1 percent')
@@ -144,6 +149,141 @@ async function synthesizeSegment(cfg, model, voice, style, text, outWav) {
     : synthesizeViaGoogle(cfg.key, model, voice, style, text, outWav);
 }
 
+export function detectSilences(wavPath, noiseDb = -34, minDur = 0.45) {
+  const stderr = execFileSync('ffmpeg', [
+    '-hide_banner', '-i', wavPath, '-af', `silencedetect=noise=${noiseDb}dB:d=${minDur}`, '-f', 'null', '-',
+  ], { encoding: 'utf8', stdio: ['ignore', 'ignore', 'pipe'] });
+  const total = wavDurationSec(wavPath);
+  const gaps = [];
+  let start = null;
+  for (const line of stderr.split(/\r?\n/)) {
+    const ms = line.match(/silence_start:\s*([0-9.]+)/);
+    if (ms) start = parseFloat(ms[1]);
+    const me = line.match(/silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)/);
+    if (me && start !== null) {
+      const end = parseFloat(me[1]);
+      const dur = parseFloat(me[2]);
+      const mid = (start + end) / 2;
+      if (start > 0.15 && end < total - 0.15) gaps.push({ start, end, mid, dur });
+      start = null;
+    }
+  }
+  return { total, gaps };
+}
+
+// Match N-1 split boundaries to detected silence gaps via monotonic DP guided by spoken character weights.
+export function chooseSplitBoundaries(spokenLines, totalDur, gaps) {
+  const n = spokenLines.length;
+  if (n <= 1) return [[0, totalDur]];
+  const weights = spokenLines.map((s) => Math.max(1, s.trim().length));
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  let cum = 0;
+  const targets = [];
+  for (let i = 0; i < n - 1; i++) {
+    cum += weights[i];
+    targets.push((cum / totalWeight) * totalDur);
+  }
+
+  let chosenCuts;
+  if (gaps.length >= n - 1) {
+    const m = gaps.length;
+    const K = n - 1;
+    const dp = Array.from({ length: K + 1 }, () => Array(m + 1).fill(Infinity));
+    const back = Array.from({ length: K + 1 }, () => Array(m + 1).fill(-1));
+    dp[0].fill(0);
+    for (let k = 1; k <= K; k++) {
+      for (let j = k; j <= m; j++) {
+        const gap = gaps[j - 1];
+        // Prefer gaps near cumulative text length and reward longer silent pauses cleanly.
+        const err = Math.abs(gap.mid - targets[k - 1]) / Math.max(1, totalDur) * 10 - Math.min(gap.dur, 2.5) * 0.8;
+        for (let p = k - 1; p < j; p++) {
+          const score = dp[k - 1][p] + err;
+          if (score < dp[k][j]) {
+            dp[k][j] = score;
+            back[k][j] = p;
+          }
+        }
+      }
+    }
+    let bestJ = K;
+    for (let j = K; j <= m; j++) if (dp[K][j] < dp[K][bestJ]) bestJ = j;
+    chosenCuts = Array(K);
+    for (let k = K, cur = bestJ; k >= 1; k--) {
+      chosenCuts[k - 1] = gaps[cur - 1].mid;
+      cur = back[k][cur];
+    }
+  } else {
+    // Fallback if fewer silent pauses were found: snap available pauses to nearest targets, fill any gap proportionally.
+    chosenCuts = [...targets];
+    const used = new Set();
+    for (const g of [...gaps].sort((a, b) => b.dur - a.dur)) {
+      let bestK = -1, bestDist = Infinity;
+      for (let k = 0; k < chosenCuts.length; k++) {
+        if (used.has(k)) continue;
+        const dist = Math.abs(g.mid - targets[k]);
+        if (dist < bestDist) { bestDist = dist; bestK = k; }
+      }
+      if (bestK >= 0) { chosenCuts[bestK] = g.mid; used.add(bestK); }
+    }
+    chosenCuts.sort((a, b) => a - b);
+  }
+
+  const spans = [];
+  let prev = 0;
+  for (const cut of chosenCuts) {
+    spans.push([prev, cut]);
+    prev = cut;
+  }
+  spans.push([prev, totalDur]);
+  return spans;
+}
+
+function trimEdgeSilence(inWav, outWav) {
+  execFileSync('ffmpeg', [
+    '-y', '-v', 'error', '-i', inWav,
+    '-af', 'silenceremove=start_periods=1:start_silence=0.04:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_silence=0.04:start_threshold=-42dB,areverse',
+    outWav,
+  ]);
+  return wavDurationSec(outWav);
+}
+
+function fitToSlot(rawWav, outWav, slot) {
+  const dur = wavDurationSec(rawWav);
+  if (dur > slot) {
+    const tempo = Math.min(1.22, +(dur / slot).toFixed(3));
+    execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', rawWav, '-af', `atempo=${tempo}`, outWav]);
+    return { rawDur: dur, finalDur: wavDurationSec(outWav), tempo };
+  }
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', rawWav, '-c:a', 'copy', outWav]);
+  return { rawDur: dur, finalDur: dur, tempo: 1 };
+}
+
+async function generateSegmentsSingleRequest(cfg, model, opts, spokenLines, tmpDir) {
+  const fullWav = join(tmpDir, 'full_single.wav');
+  const singleStyle = `${opts.style} Read every line in order with a clean 1.2-second silent pause between lines; do not speak any brackets or markers.`;
+  const combinedText = spokenLines.map((line) => `${line}\n...`).join('\n\n');
+  await synthesizeSegment(cfg, model, opts.voice, singleStyle, combinedText, fullWav);
+
+  let { total, gaps } = detectSilences(fullWav, -34, 0.55);
+  if (gaps.length < spokenLines.length - 1) {
+    ({ total, gaps } = detectSilences(fullWav, -30, 0.30));
+  }
+  const spans = chooseSplitBoundaries(spokenLines, total, gaps);
+  console.log(`single-request split: total=${total.toFixed(2)}s pauses_found=${gaps.length} cues=${spokenLines.length} (1 API call)`);
+
+  return spans.map(([t0, t1], i) => {
+    const sliceWav = join(tmpDir, `slice_${i}.wav`);
+    const trimWav = join(tmpDir, `seg_${i}_raw.wav`);
+    execFileSync('ffmpeg', [
+      '-y', '-v', 'error', '-i', fullWav,
+      '-ss', String(Math.max(0, t0)), '-to', String(Math.max(t0 + 0.1, t1)),
+      '-c:a', 'copy', sliceWav,
+    ]);
+    trimEdgeSilence(sliceWav, trimWav);
+    return trimWav;
+  });
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const cfg = loadApiConfig();
@@ -169,28 +309,34 @@ async function main() {
   const tmpDir = join('/tmp', `mapcast-tts-${Date.now()}`);
   mkdirSync(tmpDir, { recursive: true });
   try {
-    const timedClips = [];
-    for (let i = 0; i < cues.length; i++) {
-      const cue = cues[i];
+    const normalizedCues = cues.map((cue, i) => {
       const start = Number(Array.isArray(cue) ? cue[0] : cue.start);
       const nextStart = i + 1 < cues.length ? Number(Array.isArray(cues[i + 1]) ? cues[i + 1][0] : cues[i + 1].start) : totalDur;
       const end = Math.min(nextStart - 0.15, Number(Array.isArray(cue) ? cue[1] : cue.end));
-      const text = Array.isArray(cue) ? cue[2] : cue.text;
-      const spoken = toSpokenText(text);
-      const rawWav = join(tmpDir, `seg_${i}_raw.wav`);
+      const spoken = toSpokenText(Array.isArray(cue) ? cue[2] : cue.text);
+      return { start, end, spoken };
+    });
+
+    const rawWavs = opts.mode === 'single'
+      ? await generateSegmentsSingleRequest(cfg, model, opts, normalizedCues.map((c) => c.spoken), tmpDir)
+      : await (async () => {
+        const list = [];
+        for (let i = 0; i < normalizedCues.length; i++) {
+          const w = join(tmpDir, `seg_${i}_raw.wav`);
+          await synthesizeSegment(cfg, model, opts.voice, opts.style, normalizedCues[i].spoken, w);
+          list.push(w);
+        }
+        return list;
+      })();
+
+    const timedClips = [];
+    for (let i = 0; i < normalizedCues.length; i++) {
+      const { start, end } = normalizedCues[i];
       const fitWav = join(tmpDir, `seg_${i}.wav`);
-      const dur = await synthesizeSegment(cfg, model, opts.voice, opts.style, spoken, rawWav);
       const slot = Math.max(0.8, end - start);
-      let finalDur = dur;
-      if (dur > slot) {
-        const tempo = Math.min(1.22, +(dur / slot).toFixed(3));
-        execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', rawWav, '-af', `atempo=${tempo}`, fitWav]);
-        finalDur = wavDurationSec(fitWav);
-        console.log(`seg ${i + 1}/${cues.length} [${start}..${end}s]: raw ${dur.toFixed(2)}s -> atempo=${tempo}x (${finalDur.toFixed(2)}s)`);
-      } else {
-        execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', rawWav, '-c:a', 'copy', fitWav]);
-        console.log(`seg ${i + 1}/${cues.length} [${start}..${end}s]: ${dur.toFixed(2)}s (fits in ${slot.toFixed(2)}s)`);
-      }
+      const { rawDur, finalDur, tempo } = fitToSlot(rawWavs[i], fitWav, slot);
+      const speedNote = tempo > 1 ? ` -> atempo=${tempo}x (${finalDur.toFixed(2)}s)` : ` (fits in ${slot.toFixed(2)}s)`;
+      console.log(`seg ${i + 1}/${normalizedCues.length} [${start}..${end}s]: ${rawDur.toFixed(2)}s${speedNote}`);
       timedClips.push({ start, path: fitWav });
     }
 
@@ -213,13 +359,15 @@ async function main() {
       ...(outPath.endsWith('.wav') ? ['-c:a', 'pcm_s16le'] : ['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart']),
       outPath,
     ]);
-    console.log(`wrote synced voice track: ${outPath} (${totalDur}s, provider=${cfg.provider}, voice=${opts.voice}, model=${model})`);
+    console.log(`wrote synced voice track: ${outPath} (${totalDur}s, mode=${opts.mode}, provider=${cfg.provider}, voice=${opts.voice}, model=${model})`);
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
 }
 
-main().catch((e) => {
-  console.error(e.message);
-  process.exit(1);
-});
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}

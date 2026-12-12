@@ -139,10 +139,13 @@ export function normalizeScene(input) {
     pov: input.pov ?? 'auto',
     camera: { move, fill: cam.fill ?? 0.72, from: cam.from ?? 0.2, ...(cam.keyframes ? { keyframes: [...cam.keyframes].sort((a, b) => a.t - b.t) } : {}) },
     ...(input.callouts ? { callouts: input.callouts } : {}),
+    ...(input.images ? { images: input.images } : {}),
+    ...(input.timeline ? { timeline: input.timeline } : {}),
     effects: {
       grade: oneOf(effects.grade ?? 'natural', GRADES, 'effects.grade'),
       vignette: effects.vignette ?? (paper ? 0.3 : 0.45),
       blur: effects.blur ?? 0,
+      grain: effects.grain ?? 0,
       grid: grid && { step: grid.step ?? null, color: color(grid.color, paper ? '#5a4630' : '#bcd8ff'), opacity: grid.opacity ?? 0.28 },
       // Neighbouring borders give context: always useful on paper and for states/provinces.
       borders: effects.borders ?? (paper || highlights.some((h) => h.region)),

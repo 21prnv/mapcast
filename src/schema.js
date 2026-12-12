@@ -23,11 +23,14 @@ const warEvent = {
     dur: { type: 'number', exclusiveMinimum: 0, description: 'Seconds it runs (missile flight, jet or unit travel, arrow growth). Defaults: missile 2, jet 5, unit 5, arrow 2.' },
     out: time('Second it disappears (arrows, zones, radar, targets, banners).'),
     from: lonlat, to: lonlat, at: lonlat,
-    path: { type: 'array', items: lonlat, minItems: 2, description: 'Route for jet, arrow, unit, frontline and blockade.' },
+    path: { type: 'array', items: lonlat, minItems: 2, description: 'Route for jet, arrow, unit, frontline, blockade and route.' },
     poly: { type: 'array', items: lonlat, minItems: 3, description: 'zone or capture polygon.' },
-    r: { type: 'number', description: 'Radius in degrees of latitude (radar, zone, capture, airdrop).' },
+    points: { type: 'array', minItems: 1, items: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 3 }, description: 'heatmap: [[lon, lat, weight?], ...] locations.' },
+    r: { type: 'number', description: 'Radius in degrees of latitude (radar, zone, capture, airdrop, heatmap).' },
     dir: { type: 'number', description: 'capture: sweep angle in degrees (0 = East, 90 = South, 180 = West, 270 = North).' },
     hatch: { type: 'boolean', description: 'capture: draw diagonal occupation hatching. Default true.' },
+    icon: { type: 'string', enum: ['none', 'ship', 'plane', 'convoy', 'pulse'], description: 'route: moving lead icon along the corridor.' },
+    dash: { type: 'boolean', description: 'route: animated dashed style. Default true.' },
     color: colorProp('Accent colour.'),
     label: { type: 'string', description: 'Small callout shown with the event.' },
     size: { type: 'number', minimum: 0.1, maximum: 6, description: 'Scale. Default 1.' },
@@ -70,6 +73,60 @@ const calloutItem = {
     dx: { type: 'number', description: 'Horizontal leader offset in 1080p pixels from the target pin. Default 90.' },
     dy: { type: 'number', description: 'Vertical leader offset in 1080p pixels from the target pin. Default -65.' },
     color: colorProp('Pin, leader and accent colour. Default cyan.'),
+    image: {
+      anyOf: [
+        { type: 'string', description: 'Local image file path shown as a thumbnail inside the callout card.' },
+        { type: 'object', additionalProperties: false, required: ['src'], properties: { src: { type: 'string' }, size: { type: 'number', minimum: 20, maximum: 180 }, radius: { type: 'number', minimum: 0 } } },
+      ],
+    },
+    ...overlayTime,
+  },
+};
+const imageOverlayItem = {
+  type: 'object',
+  required: ['src'],
+  additionalProperties: false,
+  properties: {
+    src: { type: 'string', description: 'Path to local PNG, JPG, WebP or SVG file.' },
+    x: unit01,
+    y: unit01,
+    at: lonlat,
+    dx: { type: 'number', description: 'When anchored with at: horizontal leader offset in 1080p px. Default 110.' },
+    dy: { type: 'number', description: 'When anchored with at: vertical leader offset in 1080p px. Default -85.' },
+    width: { type: 'number', minimum: 24, maximum: 1600, description: 'Displayed width in 1080p px. Default 230.' },
+    height: { type: 'number', minimum: 24, maximum: 1080, description: 'Displayed height in 1080p px. Default preserves aspect ratio.' },
+    radius: { type: 'number', minimum: 0, description: 'Corner radius in px (e.g. 999 for a circular crop). Default 10.' },
+    fit: { type: 'string', enum: ['cover', 'contain'], description: 'Image fitting inside frame. Default cover.' },
+    border: { anyOf: [{ type: 'boolean' }, colorProp('Card border colour.')] },
+    color: colorProp('Pin, leader and accent colour. Default cyan.'),
+    caption: { type: 'string', description: 'Optional headline strip below the image.' },
+    credit: { type: 'string', description: 'Optional small source line ("Source: ...").' },
+    opacity: unit01,
+    ...overlayTime,
+  },
+};
+const timelineSchema = {
+  type: 'object',
+  required: ['stops'],
+  additionalProperties: false,
+  properties: {
+    stops: {
+      type: 'array',
+      minItems: 2,
+      items: {
+        type: 'object',
+        required: ['t', 'label'],
+        additionalProperties: false,
+        properties: {
+          t: time('Timestamp in seconds when this node activates.'),
+          label: { type: 'string', description: 'Short date or phase label.' },
+          sub: { type: 'string', description: 'Optional short subtitle under/above the label.' },
+        },
+      },
+    },
+    y: unit01,
+    width: { type: 'number', minimum: 0.2, maximum: 0.96, description: 'Normalized bar width 0..1. Default 0.72.' },
+    color: colorProp('Progress bar and milestone accent colour. Default gold/saffron.'),
     ...overlayTime,
   },
 };
@@ -175,8 +232,10 @@ export const sceneSchema = {
     icons: { type: 'array', items: pointItem({ emoji: { type: 'string' }, size: { type: 'number' }, rot: { type: 'number' }, spin: { type: 'number' }, bob: { type: 'number' } }), description: 'Emoji placed on the frame.' },
     rings: { type: 'array', items: pointItem({ r: { type: 'number' }, width: { type: 'number' }, dur: { type: 'number' } }), description: 'Hand-drawn ellipse circling something on the frame.' },
     pulses: { type: 'array', items: pointItem({ r: { type: 'number' }, speed: { type: 'number' } }), description: 'Radar-style pulse on the frame.' },
-    war: { type: 'array', items: warEvent, description: 'War and tactical animation: missiles, explosions, fighter jets, bombers, drones, helicopters, ships, tanks, attack arrows, front lines, radar, target locks, no-fly zones, animated capture zones, airdrops, naval blockades and banners. Anchored to [lon, lat].' },
+    war: { type: 'array', items: warEvent, description: 'War and tactical animation: missiles, explosions, fighter jets, bombers, drones, helicopters, ships, tanks, attack arrows, front lines, radar, target locks, no-fly zones, animated capture zones, supply/shipping routes, conflict heatmaps, airdrops, naval blockades and banners. Anchored to [lon, lat].' },
     callouts: { type: 'array', items: calloutItem, description: 'Tactical map callout cards with pulsing [lon, lat] pins and angled leader lines so labels never collide with units.' },
+    images: { type: 'array', items: imageOverlayItem, description: 'Floating or [lon, lat]-anchored documentary image/source cards framed cleanly over the map.' },
+    timeline: timelineSchema,
     labelAnim: { type: 'string', enum: LABEL_ANIMS, description: 'Default label animation for every highlight.' },
     effects: {
       type: 'object', additionalProperties: false,
@@ -184,6 +243,7 @@ export const sceneSchema = {
         grade: { type: 'string', enum: GRADES, description: 'Colour grade of the basemap: natural (default), muted, mono.' },
         vignette: { type: 'number', minimum: 0, maximum: 1, description: 'Darkened corners. Default 0.45.' },
         blur: { type: 'number', minimum: 0, maximum: 1, description: 'Soft-focus edges like a camera lens. Default 0. Try 0.6-0.8.' },
+        grain: { type: 'number', minimum: 0, maximum: 1, description: 'Subtle film grain texture 0..1. Default 0.' },
         grid: {
           anyOf: [{ type: 'boolean' }, {
             type: 'object', additionalProperties: false,

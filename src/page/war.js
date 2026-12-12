@@ -7,7 +7,7 @@
 //
 // Event shape (all times in seconds): { type, in, dur, ...fields }. See `WAR_DOC` and schema.js.
 
-export const WAR_TYPES = ['missile', 'explosion', 'jet', 'arrow', 'unit', 'radar', 'target', 'zone', 'frontline', 'banner', 'capture', 'airdrop', 'blockade'];
+export const WAR_TYPES = ['missile', 'explosion', 'jet', 'arrow', 'unit', 'radar', 'target', 'zone', 'frontline', 'banner', 'capture', 'airdrop', 'blockade', 'route', 'heatmap'];
 export const JET_VARIANTS = ['fighter', 'bomber', 'drone', 'heli'];
 export const UNIT_VARIANTS = ['ship', 'tank', 'sub', 'artillery'];
 
@@ -1149,6 +1149,136 @@ export function warCamera(events, t, W, H) {
   return { dx, dy, flash, siren };
 }
 
+function drawRoute(ctx, ev, t, U, project) {
+  if (t < ev.in || (ev.out != null && t > ev.out + 0.5)) return;
+  const pts = pathOf(ev, project);
+  if (!pts) return;
+  const col = ev.color || '#38bdf8';
+  const dur = ev.dur || 3.0;
+  const u = easeOut(clamp01((t - ev.in) / dur));
+  const fade = clamp01((t - ev.in) / 0.25) * (ev.out != null ? clamp01((ev.out - t) / 0.45) : 1);
+  if (fade <= 0.005 || u <= 0.005) return;
+
+  const sm = sampler(pts);
+  const len = u * sm.total;
+  const N = Math.max(8, Math.round(len / (4 * U)));
+  const seg = [];
+  for (let i = 0; i <= N; i++) seg.push(sm.pos((i / N) * len));
+  const w = (ev.width ?? 5) * U;
+
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  seg.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.strokeStyle = rgba(col, 0.18);
+  ctx.lineWidth = w * 2.8;
+  ctx.stroke();
+
+  ctx.strokeStyle = col;
+  ctx.lineWidth = w;
+  ctx.shadowColor = col;
+  ctx.shadowBlur = 10 * U;
+  if (ev.dash !== false) {
+    ctx.setLineDash([12 * U, 8 * U]);
+    ctx.lineDashOffset = -t * 38 * U;
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.shadowBlur = 0;
+
+  // Origin beacon and destination beacon when reached
+  const p0 = pts[0];
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(p0[0], p0[1], 4.5 * U, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(p0[0], p0[1], 2 * U, 0, Math.PI * 2); ctx.fill();
+  if (u >= 0.99) {
+    const p1 = pts[pts.length - 1];
+    const rp = (t * 1.1) % 1;
+    ctx.strokeStyle = rgba(col, 1 - rp);
+    ctx.lineWidth = 2 * U;
+    ctx.beginPath(); ctx.arc(p1[0], p1[1], lerp(4, 18, rp) * U, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(p1[0], p1[1], 3.5 * U, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Optional moving lead asset marker along route
+  const icon = ev.icon || 'pulse';
+  if (icon !== 'none') {
+    const cycle = Math.max(2.5, dur);
+    const sIcon = u < 1 ? len : (((t - ev.in) % cycle) / cycle) * sm.total;
+    const [ix, iy, ang] = sm.at(sIcon);
+    ctx.save();
+    ctx.translate(ix, iy);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 12 * U;
+    ctx.lineWidth = 2 * U;
+    if (icon === 'plane') {
+      const sz = 10 * U;
+      ctx.beginPath();
+      ctx.moveTo(sz * 1.1, 0); ctx.lineTo(-sz * 0.6, -sz * 0.85); ctx.lineTo(-sz * 0.25, 0); ctx.lineTo(-sz * 0.6, sz * 0.85);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (icon === 'ship' || icon === 'convoy') {
+      const sz = 9 * U;
+      ctx.beginPath();
+      ctx.moveTo(sz * 1.2, 0); ctx.lineTo(sz * 0.3, -sz * 0.55); ctx.lineTo(-sz, -sz * 0.45);
+      ctx.lineTo(-sz, sz * 0.45); ctx.lineTo(sz * 0.3, sz * 0.55);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(0, 0, 5.5 * U, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+
+  if (ev.label) {
+    const [mx, my] = sm.pos(sm.total * 0.5);
+    tag(ctx, ev.label, mx + 12 * U, my - 18 * U, col, fade * clamp01((u - 0.35) / 0.35), U);
+  }
+}
+
+function drawHeatmap(ctx, ev, t, U, project) {
+  if (t < ev.in || (ev.out != null && t > ev.out + 0.5)) return;
+  const rawPts = Array.isArray(ev.points) && ev.points.length ? ev.points : (ev.at ? [[ev.at[0], ev.at[1], 1]] : []);
+  if (!rawPts.length) return;
+  const col = ev.color || '#ff4d2e';
+  const dur = ev.dur || 1.6;
+  const ramp = easeOut(clamp01((t - ev.in) / dur));
+  const fade = ev.out != null ? clamp01((ev.out - t) / 0.5) : 1;
+  const master = ramp * fade;
+  if (master <= 0.005) return;
+  const rDeg = (ev.r ?? 1.2) * (ev.size ?? 1);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  let sumX = 0, sumY = 0, vis = 0;
+  for (let i = 0; i < rawPts.length; i++) {
+    const [lon, lat, w = 1] = rawPts[i];
+    const c = project([lon, lat]);
+    if (!c) continue;
+    const edge = project([lon, Math.min(84, lat + rDeg)]);
+    const baseR = edge ? Math.hypot(edge[0] - c[0], edge[1] - c[1]) : 55 * U;
+    const R = Math.max(22 * U, baseR * (0.7 + 0.3 * Math.min(2, w)) * ramp);
+    const pulse = 0.88 + 0.12 * Math.sin(t * 2.8 + i * 1.4);
+    const a = Math.min(1, 0.72 * Math.max(0.25, Math.min(1.6, w))) * master * pulse;
+    const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], R);
+    g.addColorStop(0, `rgba(255,250,210,${0.85 * a})`);
+    g.addColorStop(0.26, `rgba(255,190,60,${0.66 * a})`);
+    g.addColorStop(0.56, rgba(col, 0.38 * a));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(c[0], c[1], R, 0, Math.PI * 2); ctx.fill();
+    sumX += c[0]; sumY += c[1]; vis++;
+  }
+  ctx.restore();
+  if (ev.label && vis) tag(ctx, ev.label, sumX / vis + 18 * U, sumY / vis - 18 * U, col, master, U);
+}
+
 /** Draw every war event. `project([lon, lat])` returns screen pixels, or null when off the map. */
 export function drawWar(ctx, events, t, W, H, project) {
   const list = expandWar(events);
@@ -1156,7 +1286,7 @@ export function drawWar(ctx, events, t, W, H, project) {
   const U = Math.min(W, H) / 1080;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const order = ['zone', 'capture', 'frontline', 'blockade', 'radar', 'arrow', 'unit', 'airdrop', 'missile', 'jet', 'explosion', 'target', 'banner'];
+  const order = ['heatmap', 'zone', 'capture', 'frontline', 'route', 'blockade', 'radar', 'arrow', 'unit', 'airdrop', 'missile', 'jet', 'explosion', 'target', 'banner'];
   for (const type of order) {
     for (const e of list) {
       if (e.type !== type) continue;
@@ -1170,7 +1300,9 @@ export function drawWar(ctx, events, t, W, H, project) {
         else if (type === 'radar') drawRadar(ctx, e, t, U, project);
         else if (type === 'target') drawTarget(ctx, e, t, U, project);
         else if (type === 'zone') drawZone(ctx, e, t, U, project);
+        else if (type === 'heatmap') drawHeatmap(ctx, e, t, U, project);
         else if (type === 'capture') drawCapture(ctx, e, t, U, project);
+        else if (type === 'route') drawRoute(ctx, e, t, U, project);
         else if (type === 'airdrop') drawAirdrop(ctx, e, t, U, project);
         else if (type === 'blockade') drawBlockade(ctx, e, t, U, project);
         else if (type === 'frontline') drawFrontline(ctx, e, t, U, project);
@@ -1266,6 +1398,8 @@ export const WAR_DOC = {
   target: 'at; label; out',
   zone: 'at+r (degrees) or poly; color; label',
   capture: 'at+r or poly; dir (sweep deg); dur; hatch; color; label; out',
+  route: 'path [[lon,lat],...]; icon none|ship|plane|convoy|pulse; dash; dur; width; color; label; out',
+  heatmap: 'points [[lon,lat,weight?],...] or at; r (degrees); color; dur; label; out',
   airdrop: 'at [lon,lat]; r (degrees); count; dur; color; label; out',
   blockade: 'path [[lon,lat],...]; dur; width; color; label; out',
   frontline: 'path; color; side left|right',

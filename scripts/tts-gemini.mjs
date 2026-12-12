@@ -289,7 +289,7 @@ async function generateSegmentsSingleRequest(cfg, model, opts, spokenLines, tmpD
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const cfg = loadApiConfig();
-  const model = opts.model || (cfg.provider === 'openrouter' ? 'google/gemini-3.8-flash-tts' : 'gemini-2.5-flash-preview-tts');
+  const model = opts.model || (cfg.provider === 'openrouter' ? 'google/gemini-3.8-flash-tts' : 'gemini-3.8-flash-tts');
 
   if (opts.testText) {
     const outPath = resolve(opts.out);

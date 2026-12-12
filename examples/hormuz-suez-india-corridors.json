@@ -1,0 +1,594 @@
+{
+  "aspect": "16:9",
+  "duration": 205,
+  "fps": 30,
+  "audio": "assets/hormuz-suez-india-narration.m4a",
+  "basemap": "satellite",
+  "pov": "ind",
+  "disclaimer": {
+    "dur": 3.5
+  },
+  "camera": {
+    "move": "keyframes",
+    "keyframes": [
+      { "t": 0.0, "lon": 62.0, "lat": 21.0, "span": 68.0, "hold": 3.6 },
+      { "t": 4.8, "lon": 48.0, "lat": 22.5, "span": 52.0, "hold": 6.5 },
+      { "t": 14.5, "lon": 55.8, "lat": 25.5, "span": 22.0, "hold": 7.5 },
+      { "t": 25.0, "lon": 42.5, "lat": 15.5, "span": 30.0, "hold": 6.5 },
+      { "t": 34.4, "lon": 55.5, "lat": 25.5, "span": 23.0, "hold": 11.0 },
+      { "t": 49.5, "lon": 43.2, "lat": 15.8, "span": 24.0, "hold": 15.0 },
+      { "t": 68.8, "lon": 40.0, "lat": -2.0, "span": 125.0, "hold": 8.5 },
+      { "t": 81.0, "lon": 28.0, "lat": -24.0, "span": 68.0, "hold": 12.0 },
+      { "t": 99.0, "lon": 65.5, "lat": 18.0, "span": 30.0, "hold": 10.5 },
+      { "t": 111.5, "lon": 68.5, "lat": 19.5, "span": 22.5, "hold": 0.4 },
+      { "t": 114.5, "lon": 71.2, "lat": 21.0, "span": 15.0, "hold": 14.0 },
+      { "t": 131.0, "lon": 68.5, "lat": 19.5, "span": 22.5, "hold": 0.4 },
+      { "t": 134.5, "lon": 66.0, "lat": 24.5, "span": 54.0, "hold": 25.0 },
+      { "t": 165.5, "lon": 58.0, "lat": 29.0, "span": 56.0, "hold": 22.5 },
+      { "t": 193.5, "lon": 60.0, "lat": 20.0, "span": 68.0, "hold": 11.5 }
+    ]
+  },
+  "highlights": [
+    {
+      "country": "India",
+      "style": "highlight",
+      "color": "#ff9933",
+      "opacity": 0.11,
+      "label": false,
+      "border": { "color": "#ff9933", "width": 2.6, "glow": 0.55 },
+      "start": 0
+    },
+    {
+      "country": "Iran",
+      "style": "solid",
+      "color": "#ef4444",
+      "opacity": 0.09,
+      "label": false,
+      "border": { "color": "#ef4444", "width": 2.0, "glow": 0.35 },
+      "start": 0.4
+    },
+    {
+      "country": "Saudi Arabia",
+      "style": "solid",
+      "color": "#10b981",
+      "opacity": 0.06,
+      "label": false,
+      "border": { "color": "#22c55e", "width": 1.6, "glow": 0.25 },
+      "start": 0.6
+    },
+    {
+      "country": "Oman",
+      "style": "outline",
+      "color": "#38bdf8",
+      "opacity": 0.04,
+      "label": false,
+      "border": { "color": "#38bdf8", "width": 1.6, "glow": 0.25 },
+      "start": 0.7
+    },
+    {
+      "country": "Yemen",
+      "style": "outline",
+      "color": "#f97316",
+      "opacity": 0.05,
+      "label": false,
+      "border": { "color": "#fb923c", "width": 1.6, "glow": 0.25 },
+      "start": 0.8
+    },
+    {
+      "country": "Egypt",
+      "style": "outline",
+      "color": "#facc15",
+      "opacity": 0.05,
+      "label": false,
+      "border": { "color": "#facc15", "width": 1.6, "glow": 0.25 },
+      "start": 0.8
+    }
+  ],
+  "effects": {
+    "grade": "natural",
+    "vignette": 0.38,
+    "grain": 0.28,
+    "borders": true,
+    "grid": { "opacity": 0.1 }
+  },
+  "titles": [
+    {
+      "text": "HORMUZ & SUEZ · GLOBAL OIL CHOKEPOINTS & INDIA",
+      "x": 0.47,
+      "y": 0.06,
+      "size": 43,
+      "color": "#f8fafc",
+      "glow": "#00e5ff",
+      "in": 4.0,
+      "out": 204.5
+    }
+  ],
+  "timeline": {
+    "y": 0.14,
+    "width": 0.78,
+    "color": "#00e5ff",
+    "in": 4.1,
+    "out": 204.5,
+    "stops": [
+      { "t": 4.2, "label": "TWIN GATES", "sub": "Hormuz & Suez" },
+      { "t": 34.0, "label": "SHUTDOWN TRAP", "sub": "Missiles & Mines" },
+      { "t": 68.0, "label": "AFRICA DETOUR", "sub": "+10 Days Reroute" },
+      { "t": 98.0, "label": "OP SANKALP", "sub": "India Sea Escorts" },
+      { "t": 132.0, "label": "70% BYPASS", "sub": "Import Shift" },
+      { "t": 164.0, "label": "IMEC & INSTC", "sub": "7,200 km Links" }
+    ]
+  },
+  "counters": [
+    {
+      "value": 20,
+      "suffix": "%",
+      "after": "Global Oil via Strait of Hormuz",
+      "x": 0.17,
+      "y": 0.62,
+      "size": 72,
+      "color": "#00e5ff",
+      "glow": "#00e5ff",
+      "dur": 1.8,
+      "in": 10.5,
+      "out": 24.0
+    },
+    {
+      "value": 10,
+      "prefix": "+",
+      "after": "Days Added Around Africa",
+      "x": 0.78,
+      "y": 0.36,
+      "size": 72,
+      "color": "#ff9933",
+      "glow": "#ff9933",
+      "dur": 1.8,
+      "in": 74.5,
+      "out": 97.4
+    },
+    {
+      "value": 70,
+      "suffix": "%",
+      "after": "India Crude Bypassing Hormuz",
+      "x": 0.17,
+      "y": 0.62,
+      "size": 70,
+      "color": "#22c55e",
+      "glow": "#22c55e",
+      "dur": 1.8,
+      "in": 139.5,
+      "out": 163.5
+    }
+  ],
+  "images": [
+    {
+      "src": "assets/source-badge.svg",
+      "x": 0.94,
+      "y": 0.095,
+      "width": 78,
+      "height": 78,
+      "radius": 999,
+      "border": "#38bdf8",
+      "in": 4.0,
+      "out": 204.5
+    },
+    {
+      "src": "assets/hormuz-chokepoint-card.svg",
+      "x": 0.82,
+      "y": 0.50,
+      "width": 235,
+      "radius": 10,
+      "color": "#00e5ff",
+      "caption": "WORLD'S #1 ENERGY GATE",
+      "credit": "Hormuz Strait · 39 km bottleneck",
+      "in": 15.0,
+      "out": 24.0
+    },
+    {
+      "src": "assets/cape-reroute-card.svg",
+      "x": 0.16,
+      "y": 0.48,
+      "width": 245,
+      "radius": 10,
+      "color": "#ff9933",
+      "caption": "RED SEA TO AFRICA DETOUR",
+      "credit": "Over 3,000+ nautical miles added",
+      "in": 75.0,
+      "out": 97.4
+    },
+    {
+      "src": "assets/ins-vikrant-crest.svg",
+      "x": 0.14,
+      "y": 0.45,
+      "width": 112,
+      "height": 112,
+      "radius": 14,
+      "border": "#00e5ff",
+      "caption": "ARABIAN SEA PATROL GROUP",
+      "in": 100.0,
+      "out": 131.5
+    },
+    {
+      "src": "assets/india-corridors-card.svg",
+      "x": 0.83,
+      "y": 0.52,
+      "width": 245,
+      "radius": 10,
+      "color": "#22c55e",
+      "caption": "INDIA CORRIDOR STRATEGY",
+      "credit": "Dual INSTC & IMEC bypass links",
+      "in": 166.0,
+      "out": 191.5
+    }
+  ],
+  "callouts": [
+    {
+      "at": [56.3, 26.5],
+      "title": "STRAIT OF HORMUZ",
+      "sub": "20% of Global Petroleum Trade",
+      "dx": -145,
+      "dy": -65,
+      "color": "cyan",
+      "in": 15.6,
+      "out": 24.0
+    },
+    {
+      "at": [43.3, 12.6],
+      "title": "BAB-EL-MANDEB GATE",
+      "sub": "Red Sea Funnel to Suez Canal",
+      "dx": 145,
+      "dy": -85,
+      "color": "gold",
+      "in": 25.4,
+      "out": 33.6
+    },
+    {
+      "at": [56.3, 26.8],
+      "title": "HORMUZ MINE & MISSILE ZONE",
+      "sub": "Tanker Insurance & Transit Halts",
+      "dx": -145,
+      "dy": -75,
+      "color": "red",
+      "in": 35.0,
+      "out": 48.5
+    },
+    {
+      "at": [43.0, 14.0],
+      "title": "RED SEA STRIKE CORRIDOR",
+      "sub": "Drones, Ballistic Threats & Intercepts",
+      "dx": -145,
+      "dy": -65,
+      "color": "red",
+      "in": 50.0,
+      "out": 67.5
+    },
+    {
+      "at": [18.5, -34.4],
+      "title": "CAPE OF GOOD HOPE DETOUR",
+      "sub": "Adds +10 Days Around Southern Africa",
+      "dx": 145,
+      "dy": -185,
+      "color": "saffron",
+      "in": 81.5,
+      "out": 97.4
+    },
+    {
+      "at": [57.0, 15.5],
+      "title": "OPERATION SANKALP",
+      "sub": "Indian Destroyers Escort Convoys",
+      "dx": 125,
+      "dy": -65,
+      "color": "cyan",
+      "in": 100.5,
+      "out": 112.0
+    },
+    {
+      "at": [70.1, 22.5],
+      "title": "JAMNAGAR & WEST COAST HUBS",
+      "sub": "Refining & Strategic Energy Anchors",
+      "dx": 145,
+      "dy": -55,
+      "color": "saffron",
+      "in": 115.0,
+      "out": 131.5
+    },
+    {
+      "at": [38.1, 24.1],
+      "title": "YANBU EAST-WEST PIPELINE",
+      "sub": "Overland Red Sea Outlet Bypass",
+      "dx": -135,
+      "dy": -60,
+      "color": "gold",
+      "in": 147.0,
+      "out": 163.5
+    },
+    {
+      "at": [72.8, 19.0],
+      "title": "DIVERSIFIED CRUDE INFLOWS",
+      "sub": "Russia, Africa & Americas Supply",
+      "dx": -145,
+      "dy": -65,
+      "color": "cyan",
+      "in": 136.0,
+      "out": 163.5
+    },
+    {
+      "at": [60.6, 25.3],
+      "title": "CHABAHAR & INSTC (7,200 KM)",
+      "sub": "Iran-Caspian Eurasian Rail Gateway",
+      "dx": -150,
+      "dy": -115,
+      "color": "cyan",
+      "in": 166.5,
+      "out": 191.5
+    },
+    {
+      "at": [46.7, 24.7],
+      "title": "IMEC GULF-EUROPE LINK",
+      "sub": "Mundra to Haifa Rail-Sea Spine",
+      "dx": -140,
+      "dy": 55,
+      "color": "saffron",
+      "in": 177.5,
+      "out": 191.5
+    }
+  ],
+  "war": [
+    {
+      "type": "route",
+      "path": [[50.0, 29.0], [56.3, 26.5], [60.0, 22.5], [53.0, 14.5], [43.3, 12.6], [38.0, 21.5], [32.4, 30.6], [26.0, 34.5]],
+      "color": "#00e5ff",
+      "width": 5.5,
+      "icon": "ship",
+      "dash": true,
+      "in": 4.4,
+      "dur": 9.0,
+      "out": 33.8
+    },
+    {
+      "type": "heatmap",
+      "points": [[56.3, 26.5, 1.6], [43.3, 12.6, 1.4], [32.4, 30.2, 1.1]],
+      "r": 1.6,
+      "color": "#ff5a2a",
+      "in": 14.0,
+      "dur": 2.0,
+      "out": 67.5
+    },
+
+    {
+      "type": "blockade",
+      "path": [[55.8, 26.9], [56.6, 26.1]],
+      "color": "#ef4444",
+      "width": 14,
+      "in": 35.0,
+      "dur": 2.0,
+      "out": 67.8
+    },
+    {
+      "type": "radar",
+      "at": [56.28, 27.18],
+      "r": 1.65,
+      "color": "#ef4444",
+      "in": 35.0,
+      "dur": 2.0,
+      "out": 48.5
+    },
+    {
+      "type": "radar",
+      "at": [58.0, 24.5],
+      "r": 1.85,
+      "color": "#00e5ff",
+      "in": 36.0,
+      "out": 48.5
+    },
+    {
+      "type": "jet",
+      "variant": "drone",
+      "count": 2,
+      "path": [[56.28, 27.18], [55.8, 25.4], [52.0, 22.5], [47.0, 19.0]],
+      "color": "#ef4444",
+      "size": 0.9,
+      "in": 37.0,
+      "dur": 8.0
+    },
+    {
+      "type": "missile",
+      "from": [56.28, 27.18],
+      "to": [56.9, 25.4],
+      "color": "#ef4444",
+      "dur": 2.0,
+      "in": 40.5,
+      "intercept": { "from": [58.0, 24.5], "at": 0.72, "dur": 1.1, "color": "#00e5ff" }
+    },
+
+    {
+      "type": "blockade",
+      "path": [[43.0, 12.6], [43.6, 12.9]],
+      "color": "#ef4444",
+      "width": 14,
+      "in": 49.0,
+      "dur": 2.0,
+      "out": 97.4
+    },
+    {
+      "type": "radar",
+      "at": [41.8, 15.2],
+      "r": 1.85,
+      "color": "#00e5ff",
+      "in": 49.5,
+      "out": 67.5
+    },
+    {
+      "type": "unit",
+      "variant": "ship",
+      "path": [[41.2, 16.0], [42.2, 14.5]],
+      "color": "#00e5ff",
+      "size": 1.05,
+      "label": "ESCORT",
+      "in": 49.5,
+      "dur": 4.5,
+      "out": 67.5
+    },
+    {
+      "type": "missile",
+      "from": [44.2, 15.3],
+      "to": [42.4, 14.2],
+      "color": "#ef4444",
+      "dur": 2.2,
+      "in": 53.5,
+      "intercept": { "from": [41.8, 15.2], "at": 0.7, "dur": 1.1, "color": "#00e5ff" }
+    },
+    {
+      "type": "missile",
+      "from": [44.4, 14.2],
+      "to": [42.6, 13.0],
+      "color": "#ef4444",
+      "dur": 2.2,
+      "in": 57.5,
+      "intercept": { "from": [41.8, 15.2], "at": 0.74, "dur": 1.1, "color": "#00e5ff" }
+    },
+
+    {
+      "type": "route",
+      "path": [[72.8, 19.0], [58.0, 2.0], [46.0, -22.0], [31.0, -34.0], [18.5, -35.2], [4.0, -14.0], [-14.0, 18.0], [-5.5, 36.0]],
+      "color": "#ff9933",
+      "width": 6.0,
+      "icon": "ship",
+      "dash": true,
+      "in": 69.0,
+      "dur": 9.5,
+      "out": 97.5
+    },
+
+    {
+      "type": "unit",
+      "variant": "ship",
+      "path": [[65.0, 18.5], [57.0, 15.5]],
+      "color": "#00e5ff",
+      "size": 1.15,
+      "label": "OP SANKALP",
+      "in": 99.5,
+      "dur": 6.0,
+      "out": 131.5
+    },
+    {
+      "type": "radar",
+      "at": [69.7, 22.8],
+      "r": 2.0,
+      "color": "#ff9933",
+      "in": 114.5,
+      "out": 131.5
+    },
+    {
+      "type": "jet",
+      "variant": "drone",
+      "count": 2,
+      "path": [[73.8, 15.4], [64.0, 16.5], [52.0, 14.0], [39.0, 8.5]],
+      "color": "#38bdf8",
+      "size": 0.95,
+      "label": "P-8I",
+      "in": 117.0,
+      "dur": 9.5
+    },
+    {
+      "type": "route",
+      "path": [[57.5, 15.5], [64.5, 18.5], [69.7, 22.8], [72.8, 19.0]],
+      "color": "#22c55e",
+      "width": 5.0,
+      "icon": "ship",
+      "dash": true,
+      "in": 102.0,
+      "dur": 5.0,
+      "out": 131.5
+    },
+
+    {
+      "type": "route",
+      "path": [[37.5, 44.5], [32.4, 30.6], [43.3, 12.6], [58.0, 16.0], [70.1, 22.5]],
+      "color": "#22c55e",
+      "width": 5.0,
+      "icon": "ship",
+      "dash": true,
+      "in": 133.5,
+      "dur": 6.5,
+      "out": 163.5
+    },
+    {
+      "type": "route",
+      "path": [[24.0, 2.0], [44.0, -24.0], [56.0, -4.0], [72.8, 19.0]],
+      "color": "#4ade80",
+      "width": 4.5,
+      "icon": "ship",
+      "dash": true,
+      "in": 136.0,
+      "dur": 6.0,
+      "out": 163.5
+    },
+    {
+      "type": "route",
+      "path": [[49.6, 25.9], [44.0, 24.8], [38.1, 24.1]],
+      "color": "#facc15",
+      "width": 5.0,
+      "icon": "convoy",
+      "dash": true,
+      "in": 146.5,
+      "dur": 3.5,
+      "out": 163.5
+    },
+
+    {
+      "type": "route",
+      "path": [[72.8, 19.0], [60.6, 25.3], [51.4, 35.7], [49.9, 40.4], [48.0, 46.3], [37.6, 55.7]],
+      "color": "#38bdf8",
+      "width": 5.5,
+      "icon": "convoy",
+      "dash": true,
+      "in": 165.0,
+      "dur": 6.5,
+      "out": 204.0
+    },
+    {
+      "type": "route",
+      "path": [[69.7, 22.8], [56.3, 25.1], [46.7, 24.7], [35.0, 32.8], [23.6, 37.9]],
+      "color": "#ff9933",
+      "width": 5.5,
+      "icon": "convoy",
+      "dash": true,
+      "in": 175.0,
+      "dur": 6.5,
+      "out": 204.0
+    }
+  ],
+  "captions": [
+    [4.2, 9.8, "Two narrow sea gates carry the lifeblood of modern Asian and European trade."],
+    [10.0, 15.8, "Every day, 20% of global petroleum sails through the Strait of Hormuz."],
+    [16.0, 22.0, "Only 39 kilometers wide at its choke, Iran and Oman sit directly opposite."],
+    [22.2, 28.0, "Farther west, cargo funnels through Bab-el-Mandeb into the Red Sea toward Suez."],
+    [28.2, 33.8, "When war hits either gate, global supply chains feel shockwaves within hours."],
+    [34.0, 40.4, "A Hormuz shutdown begins with coastal anti-ship missiles, naval mines, and swarm boats."],
+    [40.6, 47.0, "Even brief mine threats halt supertankers immediately as marine insurance premiums skyrocket."],
+    [47.2, 53.8, "Simultaneously at Bab-el-Mandeb, long-range drones and ballistic missiles target commercial merchant vessels."],
+    [54.0, 60.8, "Coalition destroyers intercept waves of attacks, yet major shipping giants still suspend transits."],
+    [61.0, 67.8, "With both Middle East gates under fire, ships abandon the Red Sea entirely."],
+    [68.0, 74.2, "Tankers and container ships are forced south around Africa's Cape of Good Hope."],
+    [74.4, 80.6, "That diversion adds over three thousand nautical miles and ten extra days."],
+    [80.8, 86.8, "Every round trip ties up extra vessels, shrinking global fleet capacity overnight."],
+    [87.0, 92.6, "Freight rates surge, energy costs spike, and European refineries face delays."],
+    [92.8, 97.8, "And across the Indian Ocean, New Delhi faces an urgent test."],
+    [98.0, 104.6, "India imports nearly 88% of its crude oil to power growth."],
+    [104.8, 111.2, "Roughly half of India's natural gas still transits directly through the Strait of Hormuz."],
+    [111.4, 117.8, "To protect merchant shipping, the Indian Navy deploys guided-missile destroyers under Operation Sankalp."],
+    [118.0, 124.8, "P-8I reconnaissance planes sweep the Arabian Sea alongside carrier-led maritime patrols."],
+    [125.0, 131.8, "Yet naval escorts alone cannot offset a complete shutdown of Gulf exports."],
+    [132.0, 139.6, "That is why India sharply diversified crude sourcing toward Russia, Africa, and the Americas."],
+    [139.8, 147.6, "Today, roughly 70% of India's crude imports bypass the Strait of Hormuz altogether."],
+    [147.8, 155.6, "Pipelines to Yanbu and Fujairah also give producers limited overland outlets beyond the Gulf."],
+    [155.8, 163.8, "Building permanent trade corridors around chokepoints is now India's top geopolitical priority."],
+    [164.0, 170.8, "Northward, India invests heavily in Chabahar Port to anchor the North-South Transport Corridor."],
+    [171.0, 177.8, "Linking Mumbai through Iran and Caspian rail cuts freight distance to Central Asia dramatically."],
+    [178.0, 184.8, "Westward, the India-Middle East-Europe Corridor connects Gulf ports by rail straight toward Mediterranean shores."],
+    [185.0, 191.8, "Together, these networks reduce reliance on vulnerable Red Sea and Suez chokepoints."],
+    [192.0, 198.2, "In an era of maritime flashpoints, geography rewards nations with alternatives."],
+    [198.4, 204.5, "Securing sea lanes while building overland corridors defines India's resilient energy future."]
+  ],
+  "source": "Official Survey of India borders · Maritime chokepoint & trade corridor analysis"
+}

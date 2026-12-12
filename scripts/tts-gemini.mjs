@@ -28,6 +28,7 @@ function loadApiConfig() {
 function parseArgs(argv) {
   const opts = {
     mode: 'single',
+    batchSize: 0,
     voice: 'Charon',
     style: 'Speak in a focused, authoritative, crisp geopolitical documentary narrator voice with steady medium-fast pacing and clean pauses.',
   };
@@ -35,6 +36,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '-o' || a === '--out') opts.out = argv[++i];
     else if (a === '--mode') opts.mode = argv[++i];
+    else if (a === '--batch-size') opts.batchSize = Math.max(0, parseInt(argv[++i], 10) || 0);
     else if (a === '--voice') opts.voice = argv[++i];
     else if (a === '--model') opts.model = argv[++i];
     else if (a === '--style') opts.style = argv[++i];
@@ -280,8 +282,8 @@ function fitToSlot(rawWav, outWav, slot) {
   return { rawDur: dur, finalDur: dur, tempo: 1 };
 }
 
-async function generateSegmentsSingleRequest(cfg, model, opts, spokenLines, tmpDir) {
-  const fullWav = join(tmpDir, 'full_single.wav');
+async function generateBatchSegments(cfg, model, opts, spokenLines, tmpDir, batchPrefix = 'b0') {
+  const fullWav = join(tmpDir, `${batchPrefix}_full.wav`);
   const singleStyle = `${opts.style} Read every line in order with a clean 1.2-second silent pause between lines; do not speak any brackets or markers.`;
   const combinedText = spokenLines.map((line) => `${line}\n...`).join('\n\n');
   await synthesizeSegment(cfg, model, opts.voice, singleStyle, combinedText, fullWav);
@@ -291,11 +293,11 @@ async function generateSegmentsSingleRequest(cfg, model, opts, spokenLines, tmpD
     ({ total, gaps } = detectSilences(fullWav, -30, 0.30));
   }
   const spans = chooseSplitBoundaries(spokenLines, total, gaps);
-  console.log(`single-request split: total=${total.toFixed(2)}s pauses_found=${gaps.length} cues=${spokenLines.length} (1 API call)`);
+  console.log(`batch ${batchPrefix} split: total=${total.toFixed(2)}s pauses_found=${gaps.length} cues=${spokenLines.length} (1 API call)`);
 
   return spans.map(([t0, t1], i) => {
-    const sliceWav = join(tmpDir, `slice_${i}.wav`);
-    const trimWav = join(tmpDir, `seg_${i}_raw.wav`);
+    const sliceWav = join(tmpDir, `${batchPrefix}_slice_${i}.wav`);
+    const trimWav = join(tmpDir, `${batchPrefix}_seg_${i}_raw.wav`);
     execFileSync('ffmpeg', [
       '-y', '-v', 'error', '-i', fullWav,
       '-ss', String(Math.max(0, t0)), '-to', String(Math.max(t0 + 0.1, t1)),
@@ -304,6 +306,17 @@ async function generateSegmentsSingleRequest(cfg, model, opts, spokenLines, tmpD
     trimEdgeSilence(sliceWav, trimWav);
     return trimWav;
   });
+}
+
+async function generateSegmentsSingleRequest(cfg, model, opts, spokenLines, tmpDir) {
+  const step = opts.batchSize > 0 ? opts.batchSize : spokenLines.length;
+  const outWavs = [];
+  for (let start = 0, b = 0; start < spokenLines.length; start += step, b++) {
+    const slice = spokenLines.slice(start, start + step);
+    const batchWavs = await generateBatchSegments(cfg, model, opts, slice, tmpDir, `b${b}`);
+    outWavs.push(...batchWavs);
+  }
+  return outWavs;
 }
 
 async function main() {

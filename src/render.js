@@ -172,7 +172,7 @@ export async function openPage(payload) {
     }
   });
   await page.goto(`${ORIGIN}/`);
-  await page.waitForFunction(() => window.mapcastReady);
+  await page.waitForFunction(() => window.mapcastReady, null, { timeout: 90000 });
   const info = await page.evaluate((p) => window.mapcast.init(p), pagePayload);
   if (info.missing) console.warn(`warning: ${info.missing} map tiles could not be downloaded; those areas will look blurry`);
   payload.attribution = pagePayload.basemap.kind === 'paper'
@@ -240,7 +240,7 @@ export async function render(sceneInput, out, { at, onProgress, previewWidth, ba
   const { proc, done } = ffmpeg(['-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(payload.fps), '-i', '-', ...audio, ...codec, out]);
   const total = Math.round(payload.duration * payload.fps);
   const chunkSize = lowMem ? 450 : 1200;
-  const maxWorkers = Number(process.env.MAPCAST_WORKERS) || (lowMem ? 2 : os.totalmem() >= 12e9 ? 4 : 3);
+  const maxWorkers = Number(process.env.MAPCAST_WORKERS) || (lowMem ? 2 : 3);
   const workers = total >= 16 ? Math.min(maxWorkers, Math.max(1, os.cpus().length)) : 1;
   let written = 0, preview;
   const usedAttrs = new Set();

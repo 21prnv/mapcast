@@ -6,7 +6,8 @@
 
 ## Supported Overlays & Features
 - `duration`: up to `600` seconds (10 minutes) for detailed multi-theater documentaries.
-- `pov`: always set `"pov": "ind"` (default for India) so undivided Indian borders are preserved.
+- `pov`: geometry is hard-locked at the resolver level to `'ind'` (official undivided India borders) regardless of prompt/JSON `pov` overrides, and Pakistani region queries exclude PoK/Gilgit-Baltistan.
+- `disclaimer`: set `disclaimer: true` (or `{ title, text, footer, dur, color }`) to render a clean frosted-glass opening compliance/educational disclaimer slate at `t = 0..dur` (default `3.8s`, including `legal@wegenz.in` contact).
 - `camera`: `{ "move": "keyframes", "keyframes": [{ "t": 0, "lon": 79, "lat": 24, "span": 42, "hold": 4 }, ...] }` for multi-angle zooms and regional flights across theaters.
 - `callouts`: `[{ "at": [lon, lat], "title": "...", "sub": "...", "image": { "src": "path", "size": 38, "radius": 6 }, "dx": 95, "dy": -68, "color": "cyan", "in": 0, "out": 10 }]` anchored with pulsing map pins, leader lines, and optional embedded thumbnail images.
 - `images`: `[{ "src": "path/to/photo.png", "at": [lon, lat], "dx": 110, "dy": -85, "width": 230, "radius": 10, "caption": "...", "credit": "Source: ...", "in": 0, "out": 10 }]` (or screen-placed via `"x"`, `"y"` in `0..1`; use `"radius": 999` for circular badges/portraits). Prefer native `images` over post-hoc `ffmpeg` when geo-anchored or timed, and reserve `ffmpeg` overlays strictly for permanent static corner logos.

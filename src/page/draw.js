@@ -1058,6 +1058,7 @@ function drawOverlays(t) {
     glowText(S.source, W / 2, H * 0.945, 24, { weight: 600 });
     ctx.restore();
   }
+  drawDisclaimer(t);
 }
 
 const CALLOUT_COLORS = {
@@ -1066,6 +1067,146 @@ const CALLOUT_COLORS = {
   teal: '#14b8a6', cyan: '#00e5ff', blue: '#3b82f6', navy: '#1e40af',
   purple: '#a855f7', pink: '#ec4899', white: '#ffffff', black: '#0f172a',
 };
+
+function drawDisclaimer(t) {
+  const d = S.disclaimer;
+  if (!d) return;
+  const dur = d.dur ?? 3.8;
+  const fadeOutDur = 0.45;
+  if (t > dur + fadeOutDur) return;
+  const fade = t <= dur ? 1 : clamp01(1 - (t - dur) / fadeOutDur);
+  if (fade <= 0.005) return;
+
+  const U = Math.min(W, H) / 1080;
+  const FONT = 'Montserrat, Inter, system-ui, sans-serif';
+  const rawCol = d.color || '#ff9933';
+  const col = CALLOUT_COLORS[rawCol.toLowerCase?.()] || rawCol;
+
+  const title = d.title || 'HISTORICAL & EDUCATIONAL DISCLAIMER';
+  const text = d.text || 'This video is an educational documentary visualization created from publicly documented historical records. All referenced information sources are attached in the description below.\n\nAnimated aircraft, vessels, ground units, strike trajectories, and shaded zones are schematic illustrations for clarity and are not to operational scale. We comply with Indian law and regulations, and all Indian boundaries follow official Survey of India cartography.';
+  const footer = d.footer ?? 'In case of any issue or concern, please email legal@wegenz.in for prompt resolution.';
+
+  const cardW = Math.min(W * 0.80, 1220 * U);
+  const padX = 56 * U;
+  const maxLineW = cardW - padX * 2;
+  const bodySize = 22 * U;
+  const lineH = 33 * U;
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  // Word-wrap paragraphs
+  ctx.font = `500 ${bodySize}px ${FONT}`;
+  const lines = [];
+  const paragraphs = text.split(/\r?\n/);
+  for (let p = 0; p < paragraphs.length; p++) {
+    const para = paragraphs[p].trim();
+    if (!para) {
+      if (lines.length && lines[lines.length - 1] !== null) lines.push(null);
+      continue;
+    }
+    let line = '';
+    for (const word of para.split(/\s+/)) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > maxLineW && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+  }
+
+  let bodyH = 0;
+  for (const ln of lines) bodyH += ln === null ? 16 * U : lineH;
+  const headH = 62 * U;
+  const footH = footer ? 64 * U : 0;
+  const padTop = 44 * U, padBot = 36 * U;
+  const cardH = padTop + headH + bodyH + (footer ? 24 * U + footH : 0) + padBot;
+  const cardX = (W - cardW) / 2;
+  const cardY = (H - cardH) / 2;
+
+  // Dim backdrop
+  ctx.fillStyle = `rgba(4, 8, 16, ${0.84 * fade})`;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle settle transform during crossfade
+  const scale = lerp(0.97, 1, fade);
+  ctx.globalAlpha = fade;
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-W / 2, -H / 2);
+
+  // Frosted dark glass card
+  ctx.fillStyle = 'rgba(9, 15, 28, 0.94)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.lineWidth = 1.6 * U;
+  ctx.shadowColor = 'rgba(0,0,0,0.75)';
+  ctx.shadowBlur = 32 * U;
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 16 * U);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.stroke();
+
+  // Top luminous accent bar
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 16 * U);
+  ctx.clip();
+  ctx.fillStyle = col;
+  ctx.fillRect(cardX, cardY, cardW, 5 * U);
+  ctx.restore();
+
+  // Heading
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = col;
+  ctx.font = `900 ${28 * U}px ${FONT}`;
+  ctx.shadowColor = col; ctx.shadowBlur = 12 * U;
+  ctx.fillText(title, W / 2, cardY + padTop + 18 * U);
+  ctx.shadowBlur = 0;
+
+  // Divider rule
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 1 * U;
+  ctx.beginPath();
+  ctx.moveTo(cardX + padX, cardY + padTop + 44 * U);
+  ctx.lineTo(cardX + cardW - padX, cardY + padTop + 44 * U);
+  ctx.stroke();
+
+  // Body copy
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.95)';
+  ctx.font = `500 ${bodySize}px ${FONT}`;
+  ctx.textBaseline = 'top';
+  let curY = cardY + padTop + headH;
+  for (const ln of lines) {
+    if (ln === null) { curY += 16 * U; continue; }
+    ctx.fillText(ln, W / 2, curY);
+    curY += lineH;
+  }
+
+  // Contact pill footer
+  if (footer) {
+    const fy = curY + 20 * U;
+    const pillW = Math.min(maxLineW, ctx.measureText(footer).width + 64 * U);
+    const pillX = (W - pillW) / 2;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.2 * U;
+    ctx.beginPath();
+    ctx.roundRect(pillX, fy, pillW, 48 * U, 24 * U);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${19 * U}px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(footer, W / 2, fy + 24 * U);
+  }
+  ctx.restore();
+}
 
 function drawCallouts(t) {
   if (!S.callouts?.length) return;

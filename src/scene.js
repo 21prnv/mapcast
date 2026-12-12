@@ -136,11 +136,12 @@ export function normalizeScene(input) {
     width, height, duration,
     fps: input.fps ?? 30,
     basemap,
-    pov: input.pov ?? 'auto',
+    pov: 'ind',
     camera: { move, fill: cam.fill ?? 0.72, from: cam.from ?? 0.2, ...(cam.keyframes ? { keyframes: [...cam.keyframes].sort((a, b) => a.t - b.t) } : {}) },
     ...(input.callouts ? { callouts: input.callouts } : {}),
     ...(input.images ? { images: input.images } : {}),
     ...(input.timeline ? { timeline: input.timeline } : {}),
+    ...(input.disclaimer ? { disclaimer: input.disclaimer === true ? {} : input.disclaimer } : {}),
     effects: {
       grade: oneOf(effects.grade ?? 'natural', GRADES, 'effects.grade'),
       vignette: effects.vignette ?? (paper ? 0.3 : 0.45),

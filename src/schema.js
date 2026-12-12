@@ -209,7 +209,7 @@ export const sceneSchema = {
     duration: { type: 'number', exclusiveMinimum: 0, maximum: 600, description: 'Seconds. Default 5; 7 for the globe camera; 1 + 3 per country for fly.' },
     fps: { type: 'integer', minimum: 1, maximum: 60, description: 'Default 30.' },
     basemap: { type: 'string', enum: ['satellite', 'bluemarble', 'sentinel', 'paper'], description: 'satellite (default, NASA Blue Marble + Sentinel-2 close up), paper (old parchment map), bluemarble, sentinel.' },
-    pov: { type: 'string', description: 'Whose official view of disputed borders to draw. "auto" (default) uses the highlighted country\'s own view; "default" is Natural Earth\'s; or a code like "ind", "chn", "pak".' },
+    pov: { type: 'string', description: 'Locked to "ind" (official undivided Survey of India depiction) at the geometry layer for compliance.' },
     camera: {
       anyOf: [{ type: 'string', enum: MOVES }, {
         type: 'object', additionalProperties: false,
@@ -236,6 +236,23 @@ export const sceneSchema = {
     callouts: { type: 'array', items: calloutItem, description: 'Tactical map callout cards with pulsing [lon, lat] pins and angled leader lines so labels never collide with units.' },
     images: { type: 'array', items: imageOverlayItem, description: 'Floating or [lon, lat]-anchored documentary image/source cards framed cleanly over the map.' },
     timeline: timelineSchema,
+    disclaimer: {
+      anyOf: [
+        { type: 'boolean', description: 'true renders the default documentary opening disclaimer card.' },
+        {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            title: { type: 'string', description: 'Card heading.' },
+            text: { type: 'string', description: 'Body copy (supports \\n paragraphs).' },
+            footer: { type: 'string', description: 'Bottom contact/resolution line.' },
+            dur: { type: 'number', exclusiveMinimum: 0, maximum: 20, description: 'Seconds shown from start. Default 3.8.' },
+            color: colorProp('Accent bar and highlight colour. Default saffron.'),
+          },
+        },
+      ],
+      description: 'Opening full-frame frosted documentary disclaimer slate shown at t = 0..dur.',
+    },
     labelAnim: { type: 'string', enum: LABEL_ANIMS, description: 'Default label animation for every highlight.' },
     effects: {
       type: 'object', additionalProperties: false,

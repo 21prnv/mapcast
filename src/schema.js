@@ -23,9 +23,11 @@ const warEvent = {
     dur: { type: 'number', exclusiveMinimum: 0, description: 'Seconds it runs (missile flight, jet or unit travel, arrow growth). Defaults: missile 2, jet 5, unit 5, arrow 2.' },
     out: time('Second it disappears (arrows, zones, radar, targets, banners).'),
     from: lonlat, to: lonlat, at: lonlat,
-    path: { type: 'array', items: lonlat, minItems: 2, description: 'Route for jet, arrow, unit and frontline.' },
-    poly: { type: 'array', items: lonlat, minItems: 3, description: 'zone polygon.' },
-    r: { type: 'number', description: 'Radius in degrees of latitude (radar, zone).' },
+    path: { type: 'array', items: lonlat, minItems: 2, description: 'Route for jet, arrow, unit, frontline and blockade.' },
+    poly: { type: 'array', items: lonlat, minItems: 3, description: 'zone or capture polygon.' },
+    r: { type: 'number', description: 'Radius in degrees of latitude (radar, zone, capture, airdrop).' },
+    dir: { type: 'number', description: 'capture: sweep angle in degrees (0 = East, 90 = South, 180 = West, 270 = North).' },
+    hatch: { type: 'boolean', description: 'capture: draw diagonal occupation hatching. Default true.' },
     color: colorProp('Accent colour.'),
     label: { type: 'string', description: 'Small callout shown with the event.' },
     size: { type: 'number', minimum: 0.1, maximum: 6, description: 'Scale. Default 1.' },
@@ -39,7 +41,7 @@ const warEvent = {
     scorch: { type: 'boolean', description: 'explosion: leave a dark burn mark. Default true.' },
     shake: { type: 'boolean', description: 'explosion: shake the frame. Default true.' },
     variant: { type: 'string', enum: [...JET_VARIANTS, ...UNIT_VARIANTS], description: 'jet: fighter, bomber, drone, heli. unit: ship, tank, sub, artillery.' },
-    count: { type: 'integer', minimum: 1, maximum: 9, description: 'jet: aircraft in the formation.' },
+    count: { type: 'integer', minimum: 1, maximum: 16, description: 'jet: aircraft in the formation; airdrop: paratroopers.' },
     contrail: { type: 'boolean', description: 'jet: draw vapour trails. Default true.' },
     strike: { anyOf: [{ type: 'object' }, { type: 'array', items: { type: 'object' } }], description: 'jet: fires a missile at { to: [lon,lat], at: 0..1 along the route }, with impact.' },
     width: { type: 'number', description: 'arrow: thickness in pixels at 1080p. Default 15.' },
@@ -57,6 +59,32 @@ const warEvent = {
 const titleItem = { type: 'object', required: ['text'], additionalProperties: false, properties: { text: { type: 'string' }, x: unit01, y: unit01, size: { type: 'number' }, glow: colorProp('Glow colour.'), color: colorProp('Text colour.'), ...overlayTime } };
 const counterItem = { type: 'object', required: ['value'], additionalProperties: false, properties: { value: { type: 'number' }, from: { type: 'number' }, prefix: { type: 'string' }, suffix: { type: 'string' }, before: { type: 'string' }, after: { type: 'string' }, decimals: { type: 'integer', minimum: 0, maximum: 6 }, dur: { type: 'number' }, x: unit01, y: unit01, size: { type: 'number' }, glow: colorProp('Glow colour.'), color: colorProp('Text colour.'), ...overlayTime } };
 const pointItem = (extra) => ({ type: 'object', additionalProperties: false, properties: { x: unit01, y: unit01, color: colorProp('Colour.'), ...extra, ...overlayTime } });
+const calloutItem = {
+  type: 'object',
+  required: ['at', 'title'],
+  additionalProperties: false,
+  properties: {
+    at: lonlat,
+    title: { type: 'string', description: 'Headline text inside the callout box.' },
+    sub: { type: 'string', description: 'Optional secondary detail line.' },
+    dx: { type: 'number', description: 'Horizontal leader offset in 1080p pixels from the target pin. Default 90.' },
+    dy: { type: 'number', description: 'Vertical leader offset in 1080p pixels from the target pin. Default -65.' },
+    color: colorProp('Pin, leader and accent colour. Default cyan.'),
+    ...overlayTime,
+  },
+};
+const keyframeItem = {
+  type: 'object',
+  required: ['t', 'lon', 'lat'],
+  additionalProperties: false,
+  properties: {
+    t: time('Second this keyframe is reached.'),
+    lon: { type: 'number', minimum: -180, maximum: 180, description: 'Target longitude.' },
+    lat: { type: 'number', minimum: -85, maximum: 85, description: 'Target latitude.' },
+    span: { type: 'number', exclusiveMinimum: 0, maximum: 360, description: 'Visible longitude span in degrees (smaller = closer zoom). Default 12.' },
+    hold: { type: 'number', minimum: 0, description: 'Seconds to linger on this target before flying to the next keyframe.' },
+  },
+};
 
 const highlight = {
   type: 'object',
@@ -121,7 +149,7 @@ export const sceneSchema = {
     aspect: { type: 'string', enum: ['16:9', '9:16', '1:1', '4:5'], description: '16:9 for YouTube (default), 9:16 for Shorts/Reels/TikTok, 1:1 or 4:5 for feeds.' },
     width: { type: 'integer', minimum: 64, maximum: 4096 },
     height: { type: 'integer', minimum: 64, maximum: 4096 },
-    duration: { type: 'number', exclusiveMinimum: 0, maximum: 120, description: 'Seconds. Default 5; 7 for the globe camera; 1 + 3 per country for fly.' },
+    duration: { type: 'number', exclusiveMinimum: 0, maximum: 600, description: 'Seconds. Default 5; 7 for the globe camera; 1 + 3 per country for fly.' },
     fps: { type: 'integer', minimum: 1, maximum: 60, description: 'Default 30.' },
     basemap: { type: 'string', enum: ['satellite', 'bluemarble', 'sentinel', 'paper'], description: 'satellite (default, NASA Blue Marble + Sentinel-2 close up), paper (old parchment map), bluemarble, sentinel.' },
     pov: { type: 'string', description: 'Whose official view of disputed borders to draw. "auto" (default) uses the highlighted country\'s own view; "default" is Natural Earth\'s; or a code like "ind", "chn", "pak".' },
@@ -132,9 +160,10 @@ export const sceneSchema = {
           move: { type: 'string', enum: MOVES },
           fill: { type: 'number', minimum: 0.1, maximum: 1, description: 'How much of the frame the countries fill. Default 0.72.' },
           from: { type: 'number', minimum: 0.01, maximum: 1, description: 'zoom-in only: starting zoom relative to the final shot. Default 0.2.' },
+          keyframes: { type: 'array', minItems: 2, items: keyframeItem, description: 'keyframes move only: chronological camera flight stops across different angles and zooms.' },
         },
       }],
-      description: 'push-in (default, slow drift closer), zoom-in (from a wide view down to the country), globe (spinning 3D Earth that dives down onto the country), fly (visit each highlight in order, flying between them), static.',
+      description: 'push-in (default, slow drift closer), zoom-in (from a wide view down to the country), globe (spinning 3D Earth that dives down onto the country), fly (visit each highlight in order, flying between them), keyframes (fly across timed [lon, lat, span] camera stops), static.',
     },
     style: { type: 'string', enum: STYLES, description: 'Default style for every highlight.' },
     titles: { type: 'array', items: titleItem, description: 'Big glowing titles, each shown between "in" and "out" seconds. x and y are 0..1 of the frame.' },
@@ -146,7 +175,8 @@ export const sceneSchema = {
     icons: { type: 'array', items: pointItem({ emoji: { type: 'string' }, size: { type: 'number' }, rot: { type: 'number' }, spin: { type: 'number' }, bob: { type: 'number' } }), description: 'Emoji placed on the frame.' },
     rings: { type: 'array', items: pointItem({ r: { type: 'number' }, width: { type: 'number' }, dur: { type: 'number' } }), description: 'Hand-drawn ellipse circling something on the frame.' },
     pulses: { type: 'array', items: pointItem({ r: { type: 'number' }, speed: { type: 'number' } }), description: 'Radar-style pulse on the frame.' },
-    war: { type: 'array', items: warEvent, description: 'War and tactical animation: missiles, explosions, fighter jets, bombers, drones, helicopters, ships, tanks, attack arrows, front lines, radar, target locks, no-fly zones and breaking banners. Anchored to [lon, lat].' },
+    war: { type: 'array', items: warEvent, description: 'War and tactical animation: missiles, explosions, fighter jets, bombers, drones, helicopters, ships, tanks, attack arrows, front lines, radar, target locks, no-fly zones, animated capture zones, airdrops, naval blockades and banners. Anchored to [lon, lat].' },
+    callouts: { type: 'array', items: calloutItem, description: 'Tactical map callout cards with pulsing [lon, lat] pins and angled leader lines so labels never collide with units.' },
     labelAnim: { type: 'string', enum: LABEL_ANIMS, description: 'Default label animation for every highlight.' },
     effects: {
       type: 'object', additionalProperties: false,

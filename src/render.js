@@ -141,40 +141,62 @@ export async function render(sceneInput, out, { at, onProgress, previewWidth } =
   if (!FORMATS.includes(ext)) throw new Error(`Output must end in ${FORMATS.join(', ')} (got "${out}")`);
   const payload = await prepare(sceneInput);
   await mkdir(dirname(resolve(out)), { recursive: true });
-  const { browser, page } = await openPage(payload);
-  try {
-    const finalAt = at ?? payload.duration;
-    if (STILLS.includes(ext)) {
+  const finalAt = at ?? payload.duration;
+  if (STILLS.includes(ext)) {
+    const stillPayload = { ...payload, _mosaicWindow: [finalAt, finalAt] };
+    const { browser, page } = await openPage(stillPayload);
+    try {
       await page.evaluate((time) => window.mapcast.draw(time), finalAt);
       await page.screenshot({ path: out, type: ext === '.png' ? 'png' : 'jpeg', quality: ext === '.png' ? undefined : 92 });
-    } else {
-      let hasNvenc = false;
-      if (ext === '.mp4') {
-        try { hasNvenc = execFileSync(process.env.FFMPEG_PATH || 'ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).includes('h264_nvenc'); } catch {}
-      }
-      const codec = ext === '.gif'
-        ? ['-vf', 'fps=15,scale=iw/2:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse']
-        : hasNvenc
-          ? ['-c:v', 'h264_nvenc', '-pix_fmt', 'yuv420p', '-cq', '18', '-preset', 'p6', '-movflags', '+faststart']
-          : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart'];
-      // An optional soundtrack is muxed into .mp4 and cut to the video length.
-      const audio = ext === '.mp4' && payload.audio ? ['-i', payload.audio, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-map', '0:v', '-map', '1:a'] : [];
-      const { proc, done } = ffmpeg(['-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(payload.fps), '-i', '-', ...audio, ...codec, out]);
-      const total = Math.round(payload.duration * payload.fps);
-      const workers = total >= 16 ? Math.min(4, Math.max(1, os.cpus().length)) : 1;
-      const extra = [];
+      const preview = previewWidth ? await page.evaluate((w) => window.mapcast.preview(w), previewWidth) : undefined;
+      return { out, attribution: stillPayload.attribution, duration: payload.duration, width: payload.width, height: payload.height, preview };
+    } finally {
+      await browser.close();
+    }
+  }
+  let hasNvenc = false;
+  if (ext === '.mp4') {
+    try { hasNvenc = execFileSync(process.env.FFMPEG_PATH || 'ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).includes('h264_nvenc'); } catch {}
+  }
+  const codec = ext === '.gif'
+    ? ['-vf', 'fps=15,scale=iw/2:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse']
+    : hasNvenc
+      ? ['-c:v', 'h264_nvenc', '-pix_fmt', 'yuv420p', '-cq', '18', '-preset', 'p6', '-movflags', '+faststart']
+      : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart'];
+  // An optional soundtrack is muxed into .mp4 and cut to the video length.
+  const audio = ext === '.mp4' && payload.audio ? ['-i', payload.audio, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-map', '0:v', '-map', '1:a'] : [];
+  const { proc, done } = ffmpeg(['-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(payload.fps), '-i', '-', ...audio, ...codec, out]);
+  const total = Math.round(payload.duration * payload.fps);
+  const chunkSize = 1500;
+  const workers = total >= 16 ? Math.min(total > chunkSize ? 2 : 3, Math.max(1, os.cpus().length)) : 1;
+  let written = 0, preview;
+  const usedAttrs = new Set();
+  try {
+    for (let startF = 0; startF < total; startF += chunkSize) {
+      const endF = Math.min(total, startF + chunkSize);
+      const isLastChunk = endF === total;
+      const chunkPayload = total > chunkSize
+        ? { ...payload, _mosaicWindow: [startF / payload.fps, Math.max(startF, endF - 1) / payload.fps] }
+        : payload;
+      const chunkWorkers = Math.min(workers, endF - startF);
+      const sessions = [];
       try {
-        for (let w = 1; w < workers; w++) extra.push(await openPage(payload));
-        const pages = [page, ...extra.map((x) => x.page)];
-        const bufs = new Array(total);
-        let next = 0, written = 0, flushing = false;
+        for (let w = 0; w < chunkWorkers; w++) sessions.push(await openPage(chunkPayload));
+        if (chunkPayload.attribution) {
+          for (const part of chunkPayload.attribution.split('; ')) if (part) usedAttrs.add(part);
+        }
+        const pages = sessions.map((x) => x.page);
+        const count = endF - startF;
+        const bufs = new Array(count);
+        let next = 0, localWritten = 0, flushing = false;
         const flush = async () => {
           if (flushing) return;
           flushing = true;
-          while (written < total && bufs[written]) {
-            const buf = bufs[written];
-            bufs[written] = null;
+          while (localWritten < count && bufs[localWritten]) {
+            const buf = bufs[localWritten];
+            bufs[localWritten] = null;
             if (!proc.stdin.write(buf)) await new Promise((r) => proc.stdin.once('drain', r));
+            localWritten++;
             written++;
             onProgress?.(written, total);
           }
@@ -182,23 +204,27 @@ export async function render(sceneInput, out, { at, onProgress, previewWidth } =
         };
         await Promise.all(pages.map(async (p) => {
           while (true) {
-            const i = next++;
-            if (i >= total) break;
-            bufs[i] = await frame(p, i / payload.fps);
+            const k = next++;
+            if (k >= count) break;
+            bufs[k] = await frame(p, (startF + k) / payload.fps);
             await flush();
           }
         }));
         await flush();
-        proc.stdin.end();
-        await done;
+        if (isLastChunk && previewWidth) {
+          await pages[0].evaluate((time) => window.mapcast.draw(time), finalAt);
+          preview = await pages[0].evaluate((w) => window.mapcast.preview(w), previewWidth);
+        }
       } finally {
-        await Promise.all(extra.map((x) => x.browser.close()));
+        await Promise.all(sessions.map((x) => x.browser.close()));
       }
-      await page.evaluate((time) => window.mapcast.draw(time), finalAt);
     }
-    const preview = previewWidth ? await page.evaluate((w) => window.mapcast.preview(w), previewWidth) : undefined;
-    return { out, attribution: payload.attribution, duration: payload.duration, width: payload.width, height: payload.height, preview };
-  } finally {
-    await browser.close();
+    proc.stdin.end();
+    await done;
+  } catch (e) {
+    proc.kill();
+    throw e;
   }
+  const attributionLine = [...usedAttrs].join('; ') || payload.attribution;
+  return { out, attribution: attributionLine, duration: payload.duration, width: payload.width, height: payload.height, preview };
 }

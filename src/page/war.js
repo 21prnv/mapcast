@@ -7,7 +7,7 @@
 //
 // Event shape (all times in seconds): { type, in, dur, ...fields }. See `WAR_DOC` and schema.js.
 
-export const WAR_TYPES = ['missile', 'explosion', 'jet', 'arrow', 'unit', 'radar', 'target', 'zone', 'frontline', 'banner'];
+export const WAR_TYPES = ['missile', 'explosion', 'jet', 'arrow', 'unit', 'radar', 'target', 'zone', 'frontline', 'banner', 'capture', 'airdrop', 'blockade'];
 export const JET_VARIANTS = ['fighter', 'bomber', 'drone', 'heli'];
 export const UNIT_VARIANTS = ['ship', 'tank', 'sub', 'artillery'];
 
@@ -163,17 +163,27 @@ const labelAlpha = (ev, t, hold = 1.6) => {
   return clamp01((t - ev.in) / 0.25) * clamp01((end - t) / 0.3);
 };
 
+const NAMED_RGB = {
+  red: [239, 68, 68], crimson: [200, 16, 46], yellow: [250, 204, 21], gold: [245, 197, 24],
+  orange: [255, 122, 47], saffron: [255, 153, 51], green: [34, 197, 94], emerald: [16, 185, 129],
+  teal: [20, 184, 166], cyan: [0, 229, 255], blue: [59, 130, 246], navy: [30, 64, 175],
+  purple: [168, 85, 247], pink: [236, 72, 153], white: [255, 255, 255], black: [15, 23, 42],
+};
 const colorCache = new Map();
 function parseColor(c) {
   if (colorCache.has(c)) return colorCache.get(c);
   let out = [255, 255, 255];
   if (typeof c === 'string') {
     let h = c.trim();
-    if (/^#[0-9a-f]{3}$/i.test(h)) h = '#' + [...h.slice(1)].map((x) => x + x).join('');
-    if (/^#[0-9a-f]{6}/i.test(h)) out = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const named = NAMED_RGB[h.toLowerCase()];
+    if (named) out = named;
     else {
-      const m = h.match(/rgba?\(([^)]+)\)/);
-      if (m) out = m[1].split(',').slice(0, 3).map((v) => Math.round(parseFloat(v)));
+      if (/^#[0-9a-f]{3}$/i.test(h)) h = '#' + [...h.slice(1)].map((x) => x + x).join('');
+      if (/^#[0-9a-f]{6}/i.test(h)) out = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      else {
+        const m = h.match(/rgba?\(([^)]+)\)/);
+        if (m) out = m[1].split(',').slice(0, 3).map((v) => Math.round(parseFloat(v)));
+      }
     }
   }
   colorCache.set(c, out);
@@ -296,13 +306,16 @@ function drawExplosion(ctx, ev, t, U, project) {
   const rand = rng(ev._seed || 1);
 
   if (!ev.air && ev.scorch !== false) {
-    ctx.save();
-    const a = clamp01(age / 0.5) * 0.6;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, R * 0.62);
-    g.addColorStop(0, `rgba(10,6,4,${a})`); g.addColorStop(0.65, `rgba(20,12,6,${a * 0.6})`); g.addColorStop(1, 'rgba(20,12,6,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.ellipse(x, y, R * 0.62, R * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+    const scorchFade = ev.out != null ? clamp01((ev.out - t) / 0.6) : clamp01((life * 5.5 - age) / (life * 2.2));
+    if (scorchFade > 0.005) {
+      ctx.save();
+      const a = clamp01(age / 0.5) * 0.55 * scorchFade;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, R * 0.62);
+      g.addColorStop(0, `rgba(10,6,4,${a})`); g.addColorStop(0.65, `rgba(20,12,6,${a * 0.6})`); g.addColorStop(1, 'rgba(20,12,6,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(x, y, R * 0.62, R * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
   }
   if (age > life * 2.6) return;
 
@@ -552,7 +565,7 @@ function drawJet(ctx, ev, t, U, project) {
 // ---------- ground and sea units ----------
 
 function drawUnit(ctx, ev, t, U, project) {
-  if (t < ev.in) return;
+  if (t < ev.in || (ev.out != null && t > ev.out + 0.4)) return;
   const pts = pathOf(ev, project);
   if (!pts) return;
   const sm = sampler(pts);
@@ -562,7 +575,8 @@ function drawUnit(ctx, ev, t, U, project) {
   const [x, y, ang] = sm.at(s);
   const L = 62 * U * (ev.size ?? 1);
   const accent = ev.color || '#4db8ff';
-  const a = clamp01((t - ev.in) / 0.3);
+  const a = clamp01((t - ev.in) / 0.3) * (ev.out != null ? clamp01((ev.out - t) / 0.35) : 1);
+  if (a <= 0.005) return;
   ctx.save();
   ctx.globalAlpha = a;
   const moving = p > 0.001 && p < 0.999;
@@ -694,15 +708,18 @@ function drawFrontline(ctx, ev, t, U, project) {
   if (ev.label) { const [mx, my] = sm.pos(sm.total / 2); tag(ctx, ev.label, mx + 16 * U, my - 24 * U, col, labelAlpha(ev, t, 3), U); }
 }
 
-let hatch = null;
+const hatchByCtx = new WeakMap();
 function hatchPattern(ctx, color) {
-  if (hatch && hatch.key === color) return hatch.pattern;
+  let byColor = hatchByCtx.get(ctx);
+  if (!byColor) { byColor = new Map(); hatchByCtx.set(ctx, byColor); }
+  if (byColor.has(color)) return byColor.get(color);
   const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(24, 24) : Object.assign(document.createElement('canvas'), { width: 24, height: 24 });
   const g = c.getContext('2d');
   g.strokeStyle = color; g.lineWidth = 3;
   g.beginPath(); g.moveTo(-4, 28); g.lineTo(28, -4); g.moveTo(-4, 4); g.lineTo(4, -4); g.moveTo(20, 28); g.lineTo(28, 20); g.stroke();
-  hatch = { key: color, pattern: ctx.createPattern(c, 'repeat') };
-  return hatch.pattern;
+  const pat = ctx.createPattern(c, 'repeat');
+  byColor.set(color, pat);
+  return pat;
 }
 
 function zonePoints(ev, project) {
@@ -739,6 +756,248 @@ function drawZone(ctx, ev, t, U, project) {
   if (ev.label) {
     let cx = 0, cy = 0; pts.forEach(([x, y]) => { cx += x; cy += y; });
     tag(ctx, ev.label, cx / pts.length - 40 * U, cy / pts.length, col, a, U);
+  }
+}
+
+// ---------- animated capture sweep, airdrop, naval blockade ----------
+
+function drawCapture(ctx, ev, t, U, project) {
+  if (t < ev.in) return;
+  if (ev.out && t > ev.out + 0.5) return;
+  const pts = zonePoints(ev, project);
+  if (!pts || pts.length < 3) return;
+  const col = ev.color || '#ff3b30';
+  const dur = ev.dur || 2.5;
+  const p = easeInOut(clamp01((t - ev.in) / dur));
+  const fade = clamp01((t - ev.in) / 0.2) * (ev.out ? clamp01((ev.out - t) / 0.45) : 1);
+  if (fade <= 0.005 || p <= 0.005) return;
+
+  const rad = ((ev.dir ?? 0) * Math.PI) / 180;
+  const ux = Math.cos(rad), uy = Math.sin(rad);
+  let minP = Infinity, maxP = -Infinity, minN = Infinity, maxN = -Infinity;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  let cx = 0, cy = 0;
+  for (const [x, y] of pts) {
+    const pr = x * ux + y * uy;
+    const nr = -x * uy + y * ux;
+    if (pr < minP) minP = pr; if (pr > maxP) maxP = pr;
+    if (nr < minN) minN = nr; if (nr > maxN) maxN = nr;
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    cx += x; cy += y;
+  }
+  cx /= pts.length; cy /= pts.length;
+  const front = lerp(minP, maxP, p);
+  const back = minP - 120;
+  const halfN = Math.max(maxN - minN, 200) * 0.5 + 120;
+  const midN = (minN + maxN) * 0.5;
+  const clipHalf = [
+    [back * ux - (midN - halfN) * uy, back * uy + (midN - halfN) * ux],
+    [front * ux - (midN - halfN) * uy, front * uy + (midN - halfN) * ux],
+    [front * ux - (midN + halfN) * uy, front * uy + (midN + halfN) * ux],
+    [back * ux - (midN + halfN) * uy, back * uy + (midN + halfN) * ux],
+  ];
+
+  ctx.save();
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.clip();
+
+  ctx.save();
+  ctx.beginPath();
+  clipHalf.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.clip();
+
+  const pulse = 0.85 + 0.15 * Math.sin(t * 2.8);
+  ctx.globalAlpha = fade;
+  ctx.fillStyle = rgba(col, 0.25 * pulse);
+  ctx.fillRect(minX - 20, minY - 20, maxX - minX + 40, maxY - minY + 40);
+  if (ev.hatch !== false) {
+    ctx.globalAlpha = fade * 0.42;
+    ctx.fillStyle = hatchPattern(ctx, col);
+    ctx.fillRect(minX - 20, minY - 20, maxX - minX + 40, maxY - minY + 40);
+  }
+  ctx.restore();
+
+  if (p > 0.02 && p < 0.995) {
+    ctx.globalAlpha = fade * 0.95;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3.2 * U;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 16 * U;
+    ctx.beginPath();
+    ctx.moveTo(clipHalf[1][0], clipHalf[1][1]);
+    ctx.lineTo(clipHalf[2][0], clipHalf[2][1]);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = fade * (0.35 + 0.65 * p);
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = (ev.width ?? 2.6) * U;
+  ctx.shadowColor = col;
+  ctx.shadowBlur = 10 * U;
+  ctx.setLineDash([10 * U, 6 * U]);
+  ctx.stroke();
+  ctx.restore();
+
+  if (ev.label) tag(ctx, ev.label, cx - 35 * U, cy, col, fade * clamp01((p - 0.5) / 0.35), U);
+}
+
+function drawAirdrop(ctx, ev, t, U, project) {
+  if (t < ev.in || !ev.at) return;
+  if (ev.out && t > ev.out + 0.5) return;
+  const c = project(ev.at);
+  if (!c) return;
+  const edge = project([ev.at[0], Math.min(84, ev.at[1] + (ev.r ?? 0.35))]);
+  const R = edge ? Math.max(24 * U, Math.hypot(edge[0] - c[0], edge[1] - c[1])) : 45 * U;
+  const fade = clamp01((t - ev.in) / 0.35) * (ev.out ? clamp01((ev.out - t) / 0.45) : 1);
+  if (fade <= 0.005) return;
+  const col = ev.color || '#38bdf8';
+  const dur = ev.dur || 3.8;
+  const count = ev.count ?? 7;
+  const sz = (ev.size ?? 1) * U;
+  const rfn = rng(ev._seed * 31 + 17);
+
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.fillStyle = rgba(col, 0.1);
+  ctx.beginPath(); ctx.arc(c[0], c[1], R, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(c[0], c[1]);
+  ctx.rotate((t - ev.in) * 0.25);
+  ctx.strokeStyle = rgba(col, 0.75);
+  ctx.lineWidth = 2 * U;
+  ctx.setLineDash([8 * U, 6 * U]);
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+
+  const dropDur = dur * 0.62;
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * Math.PI * 2 + rfn() * 0.6;
+    const rad = (0.2 + 0.58 * rfn()) * R;
+    const lx = c[0] + Math.cos(ang) * rad;
+    const ly = c[1] + Math.sin(ang) * rad;
+    const t0 = ev.in + (count > 1 ? (i / (count - 1)) * dur * 0.38 : 0);
+    const alt = 88 * sz + rfn() * 24 * sz;
+    const phase = rfn() * Math.PI * 2;
+    if (t < t0) continue;
+    const p = clamp01((t - t0) / dropDur);
+    if (p < 1) {
+      const e = easeOut(p);
+      const yOff = (1 - e) * alt;
+      const sway = Math.sin((t - t0) * 3.8 + phase) * 9 * sz * (1 - p);
+      const px = lx + sway, py = ly - yOff;
+
+      ctx.strokeStyle = rgba(col, 0.45 * fade);
+      ctx.lineWidth = 1.4 * U;
+      ctx.beginPath(); ctx.arc(lx, ly, (1 - e) * 14 * sz + 4 * sz, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(sway * 0.025);
+      const cr = 11 * sz, cyTop = -17 * sz;
+      ctx.strokeStyle = rgba('#ffffff', 0.75 * fade);
+      ctx.lineWidth = 1.1 * U;
+      for (const sx of [-cr, -cr * 0.45, cr * 0.45, cr]) {
+        ctx.beginPath(); ctx.moveTo(sx, cyTop); ctx.lineTo(0, -3 * sz); ctx.stroke();
+      }
+      ctx.fillStyle = col; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6 * U;
+      ctx.shadowColor = col; ctx.shadowBlur = 10 * U;
+      ctx.beginPath(); ctx.arc(0, cyTop, cr, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, -3 * sz, 2.8 * sz, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else {
+      const landAge = t - (t0 + dropDur);
+      if (landAge < 0.9) {
+        const rp = landAge / 0.9;
+        ctx.strokeStyle = rgba(col, (1 - rp) * fade);
+        ctx.lineWidth = 2 * U;
+        ctx.beginPath(); ctx.arc(lx, ly, lerp(4, 22, rp) * sz, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = col; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4 * U;
+      ctx.beginPath(); ctx.arc(lx, ly, 4.2 * sz, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+  if (ev.label) tag(ctx, ev.label, c[0] + R * 0.8, c[1] - R * 0.65, col, labelAlpha(ev, t, 3), U);
+}
+
+function drawBlockade(ctx, ev, t, U, project) {
+  if (t < ev.in) return;
+  if (ev.out && t > ev.out + 0.5) return;
+  const pts = pathOf(ev, project);
+  if (!pts) return;
+  const col = ev.color || '#00e5ff';
+  const dur = ev.dur || 2.2;
+  const u = easeOut(clamp01((t - ev.in) / dur));
+  const fade = clamp01((t - ev.in) / 0.25) * (ev.out ? clamp01((ev.out - t) / 0.45) : 1);
+  if (fade <= 0.005 || u <= 0.005) return;
+
+  const sm = sampler(pts);
+  const len = u * sm.total;
+  const N = Math.max(8, Math.round(len / (4 * U)));
+  const seg = [];
+  for (let i = 0; i <= N; i++) seg.push(sm.pos((i / N) * len));
+
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  seg.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.strokeStyle = rgba(col, 0.16);
+  ctx.lineWidth = (ev.width ?? 14) * U;
+  ctx.stroke();
+
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 3 * U;
+  ctx.shadowColor = col;
+  ctx.shadowBlur = 12 * U;
+  ctx.setLineDash([12 * U, 8 * U]);
+  ctx.lineDashOffset = -t * 24 * U;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.shadowBlur = 0;
+
+  // Crossbar perimeter ticks along sealed maritime cordon
+  const tickStep = Math.max(26 * U, sm.total / 14);
+  ctx.strokeStyle = rgba(col, 0.85);
+  ctx.lineWidth = 2.2 * U;
+  for (let s = tickStep * 0.5; s <= len; s += tickStep) {
+    const [x, y, ang] = sm.at(s);
+    const nx = -Math.sin(ang) * 7 * U, ny = Math.cos(ang) * 7 * U;
+    ctx.beginPath(); ctx.moveTo(x - nx, y - ny); ctx.lineTo(x + nx, y + ny); ctx.stroke();
+  }
+
+  // Pulsing patrol buoys
+  const buoyCount = Math.max(2, Math.min(6, Math.round(sm.total / (110 * U))));
+  for (let i = 0; i < buoyCount; i++) {
+    const bs = ((i + 0.5) / buoyCount) * sm.total;
+    if (bs > len) continue;
+    const [bx, by] = sm.pos(bs);
+    const rp = ((t * 0.85 + i * 0.27) % 1);
+    ctx.strokeStyle = rgba(col, (1 - rp) * 0.8);
+    ctx.lineWidth = 1.8 * U;
+    ctx.beginPath(); ctx.arc(bx, by, lerp(5, 22, rp) * U, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(bx, by, 5 * U, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(bx, by, 2.2 * U, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  if (ev.label) {
+    const [mx, my] = sm.pos(sm.total * 0.5);
+    tag(ctx, ev.label, mx + 14 * U, my + 22 * U, col, fade * clamp01((u - 0.45) / 0.35), U);
   }
 }
 
@@ -897,7 +1156,7 @@ export function drawWar(ctx, events, t, W, H, project) {
   const U = Math.min(W, H) / 1080;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const order = ['zone', 'frontline', 'radar', 'arrow', 'unit', 'missile', 'jet', 'explosion', 'target', 'banner'];
+  const order = ['zone', 'capture', 'frontline', 'blockade', 'radar', 'arrow', 'unit', 'airdrop', 'missile', 'jet', 'explosion', 'target', 'banner'];
   for (const type of order) {
     for (const e of list) {
       if (e.type !== type) continue;
@@ -911,6 +1170,9 @@ export function drawWar(ctx, events, t, W, H, project) {
         else if (type === 'radar') drawRadar(ctx, e, t, U, project);
         else if (type === 'target') drawTarget(ctx, e, t, U, project);
         else if (type === 'zone') drawZone(ctx, e, t, U, project);
+        else if (type === 'capture') drawCapture(ctx, e, t, U, project);
+        else if (type === 'airdrop') drawAirdrop(ctx, e, t, U, project);
+        else if (type === 'blockade') drawBlockade(ctx, e, t, U, project);
         else if (type === 'frontline') drawFrontline(ctx, e, t, U, project);
         else if (type === 'banner') drawBanner(ctx, e, t, W, H, U);
       } finally {
@@ -1003,6 +1265,9 @@ export const WAR_DOC = {
   radar: 'at; r (degrees); blips; speed',
   target: 'at; label; out',
   zone: 'at+r (degrees) or poly; color; label',
+  capture: 'at+r or poly; dir (sweep deg); dur; hatch; color; label; out',
+  airdrop: 'at [lon,lat]; r (degrees); count; dur; color; label; out',
+  blockade: 'path [[lon,lat],...]; dur; width; color; label; out',
   frontline: 'path; color; side left|right',
   banner: 'text; sub; style breaking|ticker; siren; color',
 };

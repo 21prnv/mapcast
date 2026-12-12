@@ -1,0 +1,215 @@
+{
+  "aspect": "16:9",
+  "duration": 210,
+  "fps": 30,
+  "basemap": "satellite",
+  "pov": "ind",
+  "camera": {
+    "move": "keyframes",
+    "keyframes": [
+      { "t": 0, "lon": 79.0, "lat": 24.5, "span": 44.0, "hold": 4.0 },
+      { "t": 7.5, "lon": 82.0, "lat": 24.0, "span": 35.0, "hold": 9.5 },
+      { "t": 20.5, "lon": 89.0, "lat": 23.12, "span": 4.2, "hold": 12.5 },
+      { "t": 37.0, "lon": 74.2, "lat": 30.8, "span": 11.2, "hold": 15.0 },
+      { "t": 56.5, "lon": 74.85, "lat": 32.45, "span": 3.5, "hold": 12.5 },
+      { "t": 71.5, "lon": 74.25, "lat": 30.65, "span": 3.6, "hold": 6.5 },
+      { "t": 81.5, "lon": 76.12, "lat": 34.58, "span": 3.1, "hold": 9.5 },
+      { "t": 95.0, "lon": 70.35, "lat": 27.38, "span": 3.8, "hold": 16.0 },
+      { "t": 115.0, "lon": 67.15, "lat": 24.38, "span": 5.4, "hold": 14.0 },
+      { "t": 135.0, "lon": 90.2, "lat": 24.0, "span": 7.6, "hold": 10.0 },
+      { "t": 148.0, "lon": 90.5, "lat": 23.95, "span": 3.6, "hold": 15.0 },
+      { "t": 167.0, "lon": 90.8, "lat": 21.05, "span": 8.8, "hold": 14.0 },
+      { "t": 185.0, "lon": 90.41, "lat": 23.81, "span": 3.1, "hold": 9.0 },
+      { "t": 197.5, "lon": 81.5, "lat": 25.0, "span": 34.0, "hold": 12.5 }
+    ]
+  },
+  "highlights": [
+    {
+      "country": "India",
+      "style": "highlight",
+      "color": "#ff9933",
+      "opacity": 0.1,
+      "label": false,
+      "border": { "color": "#ff9933", "width": 2.6, "glow": 0.55 },
+      "start": 0
+    },
+    {
+      "country": "Pakistan",
+      "style": "solid",
+      "color": "#ef4444",
+      "opacity": 0.09,
+      "label": false,
+      "border": { "color": "#ef4444", "width": 2.0, "glow": 0.35 },
+      "start": 0.5
+    },
+    {
+      "country": "Bangladesh",
+      "style": "solid",
+      "color": "#10b981",
+      "opacity": 0.11,
+      "label": false,
+      "border": { "color": "#22c55e", "width": 2.4, "glow": 0.5 },
+      "start": 1.0
+    }
+  ],
+  "effects": {
+    "grade": "natural",
+    "vignette": 0.38,
+    "borders": true,
+    "grid": { "opacity": 0.12 }
+  },
+  "titles": [
+    { "text": "1971 INDO-PAKISTAN WAR\nHOW INDIA LIBERATED BANGLADESH", "x": 0.5, "y": 0.09, "size": 48, "color": "#f8fafc", "glow": "#ff9933", "in": 0.4, "out": 7.0 },
+    { "text": "NOV 21, 1971 · GARIBPUR & BOYRA", "x": 0.5, "y": 0.08, "size": 44, "color": "#f8fafc", "glow": "#22c55e", "in": 19.5, "out": 33.5 },
+    { "text": "DEC 3 · OPERATION CHENGIZ KHAN", "x": 0.5, "y": 0.08, "size": 44, "color": "#f8fafc", "glow": "#ef4444", "in": 36.5, "out": 52.5 },
+    { "text": "PAKISTAN INTRUSION VS INDIA COUNTER-OFFENSIVE", "x": 0.5, "y": 0.08, "size": 40, "color": "#f8fafc", "glow": "#ff7a2f", "in": 55.5, "out": 69.5 },
+    { "text": "SUTLEJ FRONT · HUSSAINIWALA & FAZILKA", "x": 0.5, "y": 0.08, "size": 42, "color": "#f8fafc", "glow": "#ef4444", "in": 70.5, "out": 78.5 },
+    { "text": "KARGIL SECTOR · LADAKH HEIGHTS SECURED", "x": 0.5, "y": 0.08, "size": 42, "color": "#f8fafc", "glow": "#ff9933", "in": 80.5, "out": 91.5 },
+    { "text": "DEC 4–7 · BATTLE OF LONGEWALA", "x": 0.5, "y": 0.08, "size": 44, "color": "#f8fafc", "glow": "#facc15", "in": 94.0, "out": 111.5 },
+    { "text": "DEC 4 NIGHT · OPERATION TRIDENT (KARACHI)", "x": 0.5, "y": 0.08, "size": 42, "color": "#f8fafc", "glow": "#00e5ff", "in": 114.0, "out": 129.5 },
+    { "text": "OPERATION CACTUS LILY · EASTERN BLITZ", "x": 0.5, "y": 0.08, "size": 44, "color": "#f8fafc", "glow": "#10b981", "in": 133.5, "out": 146.5 },
+    { "text": "MEGHNA HELI-BRIDGE & TANGAIL AIRDROP", "x": 0.5, "y": 0.08, "size": 42, "color": "#f8fafc", "glow": "#00e5ff", "in": 147.0, "out": 163.5 },
+    { "text": "BAY OF BENGAL · INS VIKRANT BLOCKADE", "x": 0.5, "y": 0.08, "size": 42, "color": "#f8fafc", "glow": "#00e5ff", "in": 165.5, "out": 181.5 },
+    { "text": "DEC 16, 1971 · SURRENDER AT DHAKA", "x": 0.5, "y": 0.08, "size": 46, "color": "#f8fafc", "glow": "#22c55e", "in": 183.5, "out": 194.5 },
+    { "text": "VIJAY DIWAS · LIBERATED IN 13 DAYS", "x": 0.5, "y": 0.08, "size": 44, "color": "#f8fafc", "glow": "#22c55e", "in": 197.0, "out": 209.8 }
+  ],
+  "counters": [
+    { "value": 10, "suffix": "M", "after": "Refugees Fled Into India", "x": 0.16, "y": 0.64, "size": 76, "color": "#facc15", "glow": "#f5c518", "dur": 2.4, "in": 9.5, "out": 17.5 },
+    { "value": 11, "after": "Indian Airbases Attacked", "x": 0.18, "y": 0.72, "size": 74, "color": "#ef4444", "glow": "#ef4444", "dur": 2.0, "in": 42.0, "out": 52.5 },
+    { "value": 36, "after": "Pak Tanks Destroyed at Dawn", "x": 0.17, "y": 0.72, "size": 76, "color": "#facc15", "glow": "#ff7a2f", "dur": 2.5, "in": 102.5, "out": 111.5 },
+    { "value": 100, "suffix": "%", "after": "Sea Escape Routes Cut Off", "x": 0.2, "y": 0.24, "size": 76, "color": "#00e5ff", "glow": "#00e5ff", "dur": 2.2, "in": 170.5, "out": 181.5 },
+    { "value": 15010, "suffix": " km²", "after": "Pak Territory Taken in West", "x": 0.17, "y": 0.66, "size": 68, "color": "#ff9933", "glow": "#ff9933", "dur": 2.6, "in": 198.0, "out": 209.5 },
+    { "value": 93000, "after": "Pak Troops Surrendered in East", "x": 0.8, "y": 0.26, "size": 68, "color": "#22c55e", "glow": "#22c55e", "dur": 3.0, "in": 198.5, "out": 209.5 }
+  ],
+  "callouts": [
+    { "at": [69.3, 30.2], "title": "WEST PAKISTAN", "sub": "Military Command · Rawalpindi", "dx": -100, "dy": 45, "color": "red", "in": 5.0, "out": 17.0 },
+    { "at": [78.9, 22.8], "title": "REPUBLIC OF INDIA", "sub": "1,600 km Dividing Both Wings", "dx": 0, "dy": 85, "color": "saffron", "in": 5.5, "out": 17.0 },
+    { "at": [90.41, 23.81], "title": "EAST PAKISTAN", "sub": "Op Searchlight · Mar 25 Crackdown", "dx": 95, "dy": -55, "color": "emerald", "in": 6.0, "out": 17.0 },
+
+    { "at": [88.97, 23.06], "title": "GARIBPUR", "sub": "14 Pak Chaffee Tanks Knocked Out", "dx": -125, "dy": -75, "color": "cyan", "in": 21.5, "out": 33.5 },
+    { "at": [89.14, 23.16], "title": "BOYRA AIRSPACE", "sub": "IAF Gnats Down 3 PAF Sabres", "dx": 115, "dy": -65, "color": "saffron", "in": 25.0, "out": 33.5 },
+
+    { "at": [72.67, 32.05], "title": "PAF SARGODHA", "sub": "Dec 3 Preemptive Air Raids Launched", "dx": -130, "dy": -80, "color": "red", "in": 38.5, "out": 52.5 },
+    { "at": [74.87, 31.63], "title": "AMRITSAR SAM SCREEN", "sub": "Air Defense Intercepts Raiders", "dx": 120, "dy": 55, "color": "green", "in": 41.5, "out": 52.5 },
+
+    { "at": [74.34, 32.7], "title": "PAK CAPTURES CHHAMB", "sub": "Indian Enclave Taken West of Tawi", "dx": -130, "dy": -80, "color": "red", "in": 58.0, "out": 69.5 },
+    { "at": [74.59, 32.68], "title": "CHICKEN'S NECK CLEARED", "sub": "India Neutralizes Flank Salient", "dx": 125, "dy": -95, "color": "cyan", "in": 60.5, "out": 69.5 },
+    { "at": [75.15, 32.22], "title": "SHAKARGARH CAPTURED", "sub": "~1,300 km² Taken Inside Sialkot", "dx": 130, "dy": 75, "color": "saffron", "in": 62.5, "out": 69.5 },
+
+    { "at": [74.55, 30.96], "title": "HUSSAINIWALA", "sub": "Pak Retaliatory Intrusion at Bridge", "dx": 115, "dy": -65, "color": "red", "in": 71.5, "out": 78.5 },
+    { "at": [73.94, 30.4], "title": "FAZILKA BORDER BELT", "sub": "Limited Pak Foothold Halted", "dx": -125, "dy": 60, "color": "red", "in": 73.0, "out": 78.5 },
+
+    { "at": [76.11, 34.59], "title": "KARGIL HEIGHTS", "sub": "15+ Pak Posts Captured in Snow", "dx": 120, "dy": -65, "color": "saffron", "in": 82.5, "out": 91.5 },
+
+    { "at": [70.16, 27.52], "title": "LONGEWALA POST", "sub": "120 Indian Troops Hold All Night", "dx": 120, "dy": -80, "color": "gold", "in": 96.0, "out": 111.5 },
+    { "at": [70.88, 26.9], "title": "JAISALMER AIRFIELD", "sub": "Dawn Hunter Sorties Smash Tanks", "dx": 100, "dy": 55, "color": "saffron", "in": 100.5, "out": 111.5 },
+
+    { "at": [67.35, 24.2], "title": "MISSILE BOAT FLOTILLA", "sub": "INS Nipat, Nirghat & Veer Attack", "dx": 115, "dy": 60, "color": "cyan", "in": 116.0, "out": 129.5 },
+    { "at": [66.98, 24.82], "title": "KARACHI HARBOUR ABLAZE", "sub": "Styx Missiles Sink Warships & Fuel", "dx": -120, "dy": -75, "color": "orange", "in": 119.5, "out": 129.5 },
+
+    { "at": [89.22, 23.17], "title": "JESSORE LIBERATED", "sub": "Western Sector Collapsed Dec 7", "dx": -115, "dy": 65, "color": "emerald", "in": 138.0, "out": 146.5 },
+    { "at": [89.37, 24.85], "title": "BOGRA SECTOR CUT", "sub": "North Route Split Open", "dx": -110, "dy": -65, "color": "green", "in": 139.0, "out": 146.5 },
+
+    { "at": [89.92, 24.25], "title": "TANGAIL AIRDROP (DEC 11)", "sub": "2 Para Cuts Pak Retreat to Dhaka", "dx": -135, "dy": -75, "color": "cyan", "in": 151.5, "out": 163.5 },
+    { "at": [90.96, 23.95], "title": "MEGHNA HELI-BRIDGE", "sub": "Mi-4 Choppers Bypass Blown Bridge", "dx": 135, "dy": 85, "color": "gold", "in": 148.5, "out": 163.5 },
+
+    { "at": [91.83, 22.36], "title": "CHITTAGONG SEALED", "sub": "Vikrant Seahawks Strike Harbour", "dx": 105, "dy": -65, "color": "orange", "in": 169.5, "out": 181.5 },
+    { "at": [90.4, 21.15], "title": "INS VIKRANT CORDON", "sub": "Naval Blockade Denies Sea Escape", "dx": -125, "dy": 55, "color": "cyan", "in": 167.5, "out": 181.5 },
+
+    { "at": [90.4, 23.73], "title": "RAMNA RACE COURSE", "sub": "16:31 IST · Instrument of Surrender", "dx": 115, "dy": -65, "color": "emerald", "in": 186.0, "out": 194.5 },
+
+    { "at": [74.5, 31.2], "title": "WESTERN OUTCOME", "sub": "Pak Took Chhamb · India Held 15,010 km²", "dx": -115, "dy": 65, "color": "saffron", "in": 199.5, "out": 209.5 },
+    { "at": [90.41, 23.81], "title": "EASTERN OUTCOME", "sub": "93,000 POWs · Bangladesh Free", "dx": 105, "dy": -55, "color": "emerald", "in": 200.0, "out": 209.5 }
+  ],
+  "war": [
+    { "type": "zone", "at": [90.41, 23.81], "r": 1.15, "color": "#ef4444", "in": 7.5, "out": 17.5 },
+    { "type": "frontline", "path": [[88.55, 22.6], [88.78, 24.1], [89.0, 25.8], [91.4, 25.1], [91.3, 23.6]], "color": "#22c55e", "side": "right", "in": 9.5, "out": 17.5 },
+
+    { "type": "unit", "variant": "tank", "path": [[88.82, 23.06], [88.97, 23.06]], "color": "#00e5ff", "size": 0.95, "in": 21.0, "dur": 4.0, "out": 34.5 },
+    { "type": "unit", "variant": "tank", "path": [[89.15, 23.06], [89.0, 23.06]], "color": "#ef4444", "size": 0.95, "in": 21.0, "dur": 3.5, "out": 34.5 },
+    { "type": "explosion", "at": [89.0, 23.06], "size": 1.0, "air": false, "shake": false, "in": 24.5, "out": 34.0 },
+    { "type": "jet", "variant": "fighter", "count": 2, "path": [[88.45, 22.65], [89.08, 23.16], [91.5, 23.8], [94.8, 24.7]], "color": "#00e5ff", "size": 0.95, "in": 24.0, "dur": 7.5, "strike": { "to": [89.16, 23.16], "at": 0.11 } },
+    { "type": "capture", "poly": [[88.86, 22.98], [89.05, 22.98], [89.1, 23.14], [89.03, 23.24], [88.88, 23.22], [88.84, 23.08]], "color": "#00e5ff", "dir": 0, "in": 26.5, "dur": 3.0, "out": 35.5 },
+
+    { "type": "radar", "at": [74.87, 31.63], "r": 1.55, "color": "#22c55e", "in": 37.5, "out": 53.0 },
+    { "type": "radar", "at": [76.82, 30.34], "r": 1.55, "color": "#00e5ff", "in": 37.5, "out": 53.0 },
+    { "type": "jet", "variant": "bomber", "count": 2, "path": [[72.67, 32.05], [74.1, 31.95], [75.65, 32.27], [79.0, 32.9], [83.5, 33.8]], "color": "#ef4444", "size": 0.72, "in": 38.0, "dur": 7.5, "strike": { "to": [75.65, 32.27], "at": 0.25 } },
+    { "type": "jet", "variant": "bomber", "count": 2, "path": [[71.54, 32.58], [73.4, 30.8], [75.63, 30.75], [79.5, 29.8], [84.0, 28.8]], "color": "#ef4444", "size": 0.72, "in": 40.5, "dur": 8.0 },
+    { "type": "missile", "from": [72.67, 32.05], "to": [74.87, 31.63], "color": "#ef4444", "dur": 2.4, "in": 42.0, "intercept": { "from": [74.87, 31.63], "at": 0.68, "dur": 1.2, "color": "#22c55e" } },
+    { "type": "missile", "from": [71.54, 32.58], "to": [76.82, 30.34], "color": "#ef4444", "dur": 2.8, "in": 45.0, "intercept": { "from": [76.82, 30.34], "at": 0.72, "dur": 1.2, "color": "#00e5ff" } },
+
+    { "type": "arrow", "path": [[74.05, 32.72], [74.43, 32.7]], "color": "#ef4444", "width": 14, "in": 57.5, "dur": 2.0, "out": 70.0 },
+    { "type": "unit", "variant": "tank", "path": [[74.05, 32.72], [74.36, 32.7]], "color": "#ef4444", "size": 0.95, "in": 57.5, "dur": 3.5, "out": 70.0 },
+    { "type": "capture", "poly": [[74.16, 32.85], [74.4, 32.84], [74.46, 32.72], [74.42, 32.6], [74.2, 32.58], [74.14, 32.7]], "color": "#ef4444", "dir": 0, "in": 58.0, "dur": 3.0, "out": 195.5 },
+
+    { "type": "arrow", "path": [[74.74, 32.74], [74.56, 32.68]], "color": "#00e5ff", "width": 12, "in": 60.0, "dur": 2.0, "out": 70.0 },
+    { "type": "capture", "poly": [[74.48, 32.76], [74.68, 32.76], [74.7, 32.66], [74.63, 32.58], [74.48, 32.6]], "color": "#00e5ff", "dir": 220, "in": 60.5, "dur": 2.6, "out": 195.5 },
+
+    { "type": "arrow", "path": [[75.5, 32.28], [75.04, 32.22]], "color": "#ff9933", "width": 16, "in": 61.5, "dur": 2.8, "out": 70.0 },
+    { "type": "unit", "variant": "tank", "path": [[75.46, 32.16], [75.02, 32.14]], "color": "#ff9933", "size": 1.0, "in": 62.0, "dur": 4.0, "out": 70.0 },
+    { "type": "unit", "variant": "artillery", "path": [[75.56, 32.34], [75.38, 32.3]], "color": "#ff9933", "size": 0.9, "in": 62.0, "dur": 3.0, "out": 70.0 },
+    { "type": "capture", "poly": [[74.92, 32.45], [75.34, 32.44], [75.46, 32.26], [75.42, 32.02], [75.05, 32.04], [74.85, 32.22]], "color": "#ff9933", "dir": 180, "in": 62.5, "dur": 4.0, "out": 195.5 },
+
+    { "type": "arrow", "path": [[74.52, 31.04], [74.57, 30.93]], "color": "#ef4444", "width": 12, "in": 71.0, "dur": 2.0, "out": 79.0 },
+    { "type": "capture", "poly": [[74.48, 31.02], [74.62, 31.02], [74.64, 30.94], [74.56, 30.89], [74.46, 30.93]], "color": "#ef4444", "dir": 90, "in": 71.2, "dur": 2.4, "out": 195.5 },
+    { "type": "arrow", "path": [[73.8, 30.42], [74.02, 30.39]], "color": "#ef4444", "width": 12, "in": 72.5, "dur": 2.0, "out": 79.0 },
+    { "type": "capture", "poly": [[73.84, 30.48], [74.02, 30.47], [74.04, 30.36], [73.92, 30.31], [73.83, 30.38]], "color": "#ef4444", "dir": 0, "in": 72.8, "dur": 2.4, "out": 195.5 },
+
+    { "type": "arrow", "path": [[76.14, 34.51], [76.08, 34.62]], "color": "#ff9933", "width": 13, "in": 82.0, "dur": 2.5, "out": 92.0 },
+    { "type": "unit", "variant": "artillery", "path": [[76.16, 34.48], [76.13, 34.54]], "color": "#ff9933", "size": 0.9, "in": 82.0, "dur": 3.0, "out": 92.0 },
+    { "type": "explosion", "at": [76.09, 34.61], "size": 0.85, "air": true, "shake": false, "in": 84.0, "out": 92.0 },
+    { "type": "capture", "poly": [[76.0, 34.68], [76.22, 34.66], [76.24, 34.58], [76.14, 34.54], [75.98, 34.58]], "color": "#ff9933", "dir": 270, "in": 83.0, "dur": 3.5, "out": 195.5 },
+
+    { "type": "arrow", "path": [[69.82, 27.62], [70.14, 27.53]], "color": "#ef4444", "width": 15, "in": 95.5, "dur": 2.5, "out": 107.0 },
+    { "type": "unit", "variant": "tank", "path": [[69.82, 27.62], [70.12, 27.53]], "color": "#ef4444", "size": 1.0, "in": 95.5, "dur": 4.0, "out": 109.5 },
+    { "type": "capture", "poly": [[69.8, 27.68], [70.12, 27.61], [70.14, 27.5], [69.92, 27.46], [69.78, 27.53]], "color": "#ef4444", "dir": 0, "in": 96.5, "dur": 2.8, "out": 107.5 },
+    { "type": "jet", "variant": "fighter", "count": 3, "path": [[71.5, 26.3], [70.88, 26.9], [70.12, 27.53], [68.2, 28.1], [64.5, 28.9]], "color": "#ff9933", "size": 1.0, "in": 100.0, "dur": 7.5, "strike": [{ "to": [70.12, 27.53], "at": 0.21 }, { "to": [69.96, 27.58], "at": 0.25 }] },
+    { "type": "explosion", "at": [70.05, 27.55], "size": 1.25, "air": false, "scorch": false, "shake": true, "in": 104.2 },
+
+    { "type": "unit", "variant": "ship", "path": [[68.3, 22.9], [67.22, 24.22]], "color": "#00e5ff", "size": 1.1, "in": 115.0, "dur": 4.5, "out": 130.5 },
+    { "type": "missile", "from": [67.22, 24.22], "to": [66.98, 24.82], "color": "#00e5ff", "dur": 2.2, "arc": 0.24, "in": 118.2 },
+    { "type": "missile", "from": [67.35, 24.15], "to": [67.02, 24.78], "color": "#38bdf8", "dur": 2.4, "arc": 0.28, "in": 118.8 },
+    { "type": "explosion", "at": [66.98, 24.82], "size": 1.5, "air": false, "scorch": false, "shake": true, "in": 120.5 },
+    { "type": "explosion", "at": [67.02, 24.78], "size": 1.1, "air": false, "scorch": false, "shake": false, "in": 121.3 },
+    { "type": "blockade", "path": [[66.05, 24.72], [66.75, 24.32], [67.6, 23.85], [68.45, 23.05]], "color": "#00e5ff", "width": 12, "in": 122.0, "dur": 2.5, "out": 130.5 },
+
+    { "type": "arrow", "path": [[88.78, 23.05], [89.22, 23.17], [89.62, 23.45]], "color": "#10b981", "width": 16, "in": 135.5, "dur": 3.5, "out": 148.0 },
+    { "type": "capture", "poly": [[88.85, 23.4], [89.35, 23.68], [89.72, 23.52], [89.82, 22.9], [89.55, 22.4], [89.1, 22.45], [88.92, 22.9]], "color": "#10b981", "dir": 0, "in": 136.5, "dur": 4.5, "out": 210 },
+    { "type": "arrow", "path": [[88.95, 25.35], [89.37, 24.85], [89.78, 24.35]], "color": "#22c55e", "width": 16, "in": 136.5, "dur": 3.5, "out": 148.0 },
+    { "type": "capture", "poly": [[88.75, 26.2], [89.5, 26.15], [89.82, 25.4], [89.8, 24.45], [89.55, 23.9], [88.95, 23.95], [88.7, 25.1]], "color": "#22c55e", "dir": 135, "in": 137.5, "dur": 4.8, "out": 210 },
+    { "type": "arrow", "path": [[91.42, 23.8], [91.15, 24.02]], "color": "#00e5ff", "width": 15, "in": 137.5, "dur": 3.0, "out": 148.0 },
+    { "type": "capture", "poly": [[90.95, 25.0], [92.15, 25.0], [92.25, 24.2], [91.85, 22.9], [91.35, 22.6], [90.9, 23.2], [90.85, 24.2]], "color": "#00e5ff", "dir": 180, "in": 138.5, "dur": 5.0, "out": 210 },
+
+    { "type": "jet", "variant": "heli", "count": 2, "path": [[91.6, 24.08], [90.82, 23.92], [90.35, 23.82], [87.6, 23.1]], "color": "#facc15", "size": 0.78, "contrail": false, "in": 147.0, "dur": 12.5 },
+    { "type": "jet", "variant": "bomber", "count": 2, "path": [[88.2, 26.5], [89.92, 24.25], [91.4, 22.0], [93.8, 19.2]], "color": "#e2e8f0", "size": 0.76, "in": 149.5, "dur": 8.5 },
+    { "type": "airdrop", "at": [89.92, 24.25], "r": 0.34, "count": 9, "color": "#00e5ff", "size": 1.05, "in": 151.5, "dur": 5.5, "out": 165.0 },
+    { "type": "arrow", "path": [[89.92, 24.25], [90.22, 23.95]], "color": "#00e5ff", "width": 14, "in": 157.0, "dur": 3.0, "out": 165.0 },
+
+    { "type": "blockade", "path": [[88.85, 21.45], [89.85, 21.3], [91.0, 21.55], [91.85, 20.85], [92.25, 20.15]], "color": "#00e5ff", "width": 13, "in": 166.0, "dur": 2.8, "out": 183.5 },
+    { "type": "unit", "variant": "ship", "path": [[89.6, 19.6], [90.95, 20.95]], "color": "#00e5ff", "size": 1.2, "in": 166.8, "dur": 5.0, "out": 183.5 },
+    { "type": "jet", "variant": "fighter", "count": 2, "path": [[89.8, 19.8], [90.7, 20.8], [91.83, 22.36], [93.5, 22.7], [97.5, 23.2]], "color": "#ff9933", "size": 1.0, "in": 169.0, "dur": 8.0, "strike": { "to": [91.83, 22.36], "at": 0.3 } },
+
+    { "type": "jet", "variant": "fighter", "count": 2, "path": [[92.5, 24.5], [90.41, 23.76], [88.5, 23.1], [85.2, 22.2]], "color": "#ff9933", "size": 1.0, "in": 183.5, "dur": 7.5, "strike": { "to": [90.41, 23.76], "at": 0.25 } },
+    { "type": "arrow", "path": [[89.98, 24.12], [90.35, 23.85]], "color": "#22c55e", "width": 14, "in": 185.0, "dur": 2.2, "out": 195.0 },
+    { "type": "arrow", "path": [[90.78, 23.84], [90.48, 23.81]], "color": "#22c55e", "width": 14, "in": 185.2, "dur": 2.2, "out": 195.0 },
+    { "type": "arrow", "path": [[89.95, 23.5], [90.34, 23.77]], "color": "#22c55e", "width": 14, "in": 185.4, "dur": 2.2, "out": 195.0 },
+    { "type": "capture", "poly": [[89.9, 24.3], [90.6, 24.42], [90.92, 23.95], [90.85, 23.3], [90.3, 23.22], [89.82, 23.65]], "color": "#22c55e", "dir": 90, "in": 186.5, "dur": 3.0, "out": 210 }
+  ],
+  "captions": [
+    [0.5, 8.0, "In 1971, Pakistan stood divided into two wings separated by 1,600 kilometres of India."],
+    [8.2, 18.0, "Following Operation Searchlight on March 25, ten million refugees poured into India as Mukti Bahini rose."],
+    [19.5, 33.5, "On November 21 at Garibpur and Boyra, Indian tanks and Gnat fighters smashed early Pakistani attacks."],
+    [36.5, 53.0, "On December 3, Pakistan launched preemptive air strikes across eleven Indian bases, sparking full war."],
+    [55.5, 69.5, "In fierce western fighting, Pakistan captured Chhamb — while India seized Chicken's Neck and 1,300 sq km in Shakargarh."],
+    [70.5, 78.5, "Further south along the Sutlej, Pakistani intrusions at Hussainiwala and Fazilka were contained."],
+    [80.5, 92.0, "High in snowy Kargil, Indian troops stormed mountain peaks and secured key heights overlooking the highway."],
+    [94.0, 111.5, "On December 4 in the Thar Desert, 120 Indian soldiers held Longewala until dawn IAF Hunters destroyed 36 tanks."],
+    [114.0, 129.5, "That night in Operation Trident, Indian missile boats struck Karachi harbour, burning fuel depots for seven days."],
+    [133.5, 146.5, "In the East, India's three-pronged blitz bypassed strongholds and raced straight toward Dhaka."],
+    [147.0, 163.5, "Mi-4 helicopters ferried troops over the Meghna River as 2 Para dropped at Tangail to trap retreating forces."],
+    [165.5, 181.5, "From INS Vikrant, Indian naval aviation and warships sealed Chittagong, cutting off every sea escape."],
+    [183.5, 194.5, "Cut off and surrounded in Dhaka, General Niazi signed the Instrument of Surrender on December 16."],
+    [197.0, 209.5, "India captured 15,010 sq km in the West, accepted 93,000 POWs in the East, and liberated Bangladesh in 13 days."]
+  ],
+  "source": "Official Survey of India borders · Historical records, 1971 Indo-Pakistani War"
+}

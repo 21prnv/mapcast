@@ -70,6 +70,41 @@ function flyPath([ux0, uy0, w0], [ux1, uy1, w1], rho = 1.4) {
 // `cameraPlan.starts`; the globe move fills `cameraPlan.globe`.
 const cameraPlan = { starts: null, globe: null };
 
+function buildKeyframes(kFit) {
+  const stops = S.camera.keyframes.map((s) => ({
+    t: s.t,
+    cx: ((s.lon + 180) / 360) * 256,
+    cy: mercY(Math.max(-85, Math.min(85, s.lat))),
+    k: s.span ? (W * 360) / (s.span * 256) : kFit,
+    hold: s.hold ?? 0,
+  }));
+  return (t) => {
+    if (t <= stops[0].t) return { cx: stops[0].cx, cy: stops[0].cy, k: stops[0].k };
+    const last = stops[stops.length - 1];
+    if (t >= last.t) {
+      const over = clamp01((t - last.t) / Math.max(1, last.hold || S.duration - last.t || 2));
+      return { cx: last.cx, cy: last.cy, k: last.k * (1 + 0.03 * over) };
+    }
+    let i = 0;
+    while (i < stops.length - 2 && t >= stops[i + 1].t) i++;
+    const a = stops[i], b = stops[i + 1];
+    const holdEnd = Math.min(b.t, a.t + a.hold);
+    if (t < holdEnd) {
+      const hp = (t - a.t) / Math.max(0.01, holdEnd - a.t);
+      return { cx: a.cx, cy: a.cy, k: a.k * (1 + 0.025 * easeInOut(hp)) };
+    }
+    const p = easeInOut(clamp01((t - holdEnd) / Math.max(0.01, b.t - holdEnd)));
+    const holdZoom = a.hold > 0 ? 1.025 : 1;
+    const dist = Math.hypot(b.cx - a.cx, b.cy - a.cy);
+    const hop = dist > 6 ? Math.min(0.45, dist * 0.025) * Math.sin(Math.PI * p) : 0;
+    return {
+      cx: lerp(a.cx, b.cx, p),
+      cy: lerp(a.cy, b.cy, p),
+      k: Math.exp(lerp(Math.log(a.k * holdZoom), Math.log(b.k), p) - hop),
+    };
+  };
+}
+
 function buildCamera() {
   const box = unionBox(S.countries.map((c) => c.frameBox));
   const [cx, cy] = center(box);
@@ -90,8 +125,9 @@ function buildCamera() {
     },
     fly: () => buildFly(),
     globe: () => buildGlobe(cx, cy, kFit),
+    keyframes: () => buildKeyframes(kFit),
   };
-  return S.camera.move === 'fly' || S.camera.move === 'globe' ? moves[S.camera.move]() : moves[S.camera.move];
+  return S.camera.move === 'fly' || S.camera.move === 'globe' || S.camera.move === 'keyframes' ? moves[S.camera.move]() : moves[S.camera.move];
 }
 
 // Visit each highlight in order: hold on it while it animates, then fly to the next.
@@ -170,8 +206,12 @@ function loadImage(src) {
 // that level. Views far apart (a flight between countries) get separate mosaics instead of one huge one.
 // Tiles are downloaded; paper is drawn.
 async function buildMosaics() {
-  const count = Math.max(61, Math.ceil(S.duration * 20));
-  const samples = Array.from({ length: count }, (_, i) => camera((S.duration * i) / (count - 1)));
+  const [wt0, wt1] = S._mosaicWindow || [0, S.duration];
+  const spanDur = Math.max(0, wt1 - wt0);
+  const count = spanDur <= 0.01 ? 1 : Math.max(41, Math.ceil(spanDur * 8));
+  const samples = count === 1
+    ? [camera(wt0)]
+    : Array.from({ length: count }, (_, i) => camera(wt0 + (spanDur * i) / (count - 1)));
   const ks = samples.map((s) => s.k);
   const paper = S.basemap.kind === 'paper';
   const maxZoom = paper ? 20 : S.basemap.maxZoom;
@@ -181,7 +221,7 @@ async function buildMosaics() {
   const jobs = [];
   for (let z = zMin; z <= zMax; z++) {
     const boxes = samples
-      .filter((s) => z === zMin || zFor(s.k) >= z)
+      .filter((s) => z === zMin || Math.abs(zFor(s.k) - z) <= 1)
       .map((s) => [s.cx - W / 2 / s.k, s.cy - H / 2 / s.k, s.cx + W / 2 / s.k, s.cy + H / 2 / s.k]);
     for (const view of mergeBoxes(boxes)) jobs.push(...buildMosaic(z, view, paper));
   }
@@ -344,7 +384,15 @@ function layer(filter) {
     c2.setTransform(...worldTransform(cam));
     c2.fillStyle = S.basemap.kind === 'paper' ? PAPER.sea : '#06101c';
     c2.fillRect(cam.cx - W / cam.k, cam.cy - H / cam.k, (2 * W) / cam.k, (2 * H) / cam.k);
-    for (const lv of levels) c2.drawImage(lv.img, lv.x0, lv.y0, lv.img.width * lv.scale, lv.img.height * lv.scale);
+    for (let i = 0; i < levels.length; i++) {
+      const lv = levels[i];
+      const alpha = i === 0 ? 1 : clamp01((lv.scale * cam.k - 0.72) / 0.16);
+      if (alpha <= 0.01) continue;
+      c2.save();
+      c2.globalAlpha = alpha;
+      c2.drawImage(lv.img, lv.x0, lv.y0, lv.img.width * lv.scale, lv.img.height * lv.scale);
+      c2.restore();
+    }
   } else {
     const raw = layer('raw');
     [l, c2] = pooled(filter);
@@ -949,12 +997,129 @@ function drawOverlays(t) {
       break;
     }
   }
+  drawCallouts(t);
   if (S.source) {
     ctx.save(); ctx.globalAlpha = 0.75;
-    const hasTicker = (S.war || []).some((e) => e.type === 'banner' && e.style === 'ticker');
-    glowText(S.source, W / 2, H * (hasTicker ? 0.885 : 0.945), 22, { weight: 600 });
+    glowText(S.source, W / 2, H * 0.945, 24, { weight: 600 });
     ctx.restore();
   }
+}
+
+const CALLOUT_COLORS = {
+  red: '#ef4444', crimson: '#dc2626', yellow: '#facc15', gold: '#f5c518',
+  orange: '#ff7a2f', saffron: '#ff9933', green: '#22c55e', emerald: '#10b981',
+  teal: '#14b8a6', cyan: '#00e5ff', blue: '#3b82f6', navy: '#1e40af',
+  purple: '#a855f7', pink: '#ec4899', white: '#ffffff', black: '#0f172a',
+};
+
+function drawCallouts(t) {
+  if (!S.callouts?.length) return;
+  const U = Math.min(W, H) / 1080;
+  const FONT = 'Montserrat, Inter, system-ui, sans-serif';
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const c of S.callouts) {
+    const tIn = c.in ?? 0;
+    const tOut = c.out ?? S.duration;
+    if (t < tIn || t > tOut + 0.4) continue;
+    const pt = warProject(c.at);
+    if (!pt || pt[0] < -120 || pt[0] > W + 120 || pt[1] < -120 || pt[1] > H + 120) continue;
+
+    const fade = clamp01((t - tIn) / 0.18) * (c.out != null ? clamp01((tOut - t) / 0.35) : 1);
+    if (fade <= 0.005) continue;
+    const lineP = clamp01((t - tIn) / 0.28);
+    const boxP = 1 - (1 - clamp01((t - tIn - 0.1) / 0.28)) ** 3;
+    const rawCol = c.color || '#00e5ff';
+    const col = CALLOUT_COLORS[rawCol.toLowerCase?.()] || rawCol;
+
+    const dx = (c.dx ?? 95) * U;
+    const dy = (c.dy ?? -68) * U;
+    const ex = pt[0] + dx, ey = pt[1] + dy;
+    const elbX = Math.abs(dx) > 14 * U ? pt[0] + dx * 0.42 : pt[0];
+    const elbY = ey;
+
+    const s1 = Math.hypot(elbX - pt[0], elbY - pt[1]);
+    const s2 = Math.hypot(ex - elbX, ey - elbY);
+    const total = s1 + s2 || 1;
+    const drawLen = lineP * total;
+
+    ctx.save();
+    ctx.globalAlpha = fade;
+
+    // Pulsing target pin
+    const pulse = ((t - tIn) * 0.9) % 1;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.8 * U;
+    ctx.globalAlpha = fade * (1 - pulse) * 0.75;
+    ctx.beginPath(); ctx.arc(pt[0], pt[1], lerp(4, 17, pulse) * U, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = col;
+    ctx.shadowColor = col; ctx.shadowBlur = 10 * U;
+    ctx.beginPath(); ctx.arc(pt[0], pt[1], 4.8 * U, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(pt[0], pt[1], 2 * U, 0, Math.PI * 2); ctx.fill();
+
+    // Leader polyline
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2 * U; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.shadowColor = col; ctx.shadowBlur = 8 * U;
+    ctx.beginPath();
+    ctx.moveTo(pt[0], pt[1]);
+    if (drawLen <= s1) {
+      const f = drawLen / (s1 || 1);
+      ctx.lineTo(lerp(pt[0], elbX, f), lerp(pt[1], elbY, f));
+    } else {
+      ctx.lineTo(elbX, elbY);
+      const f = (drawLen - s1) / (s2 || 1);
+      ctx.lineTo(lerp(elbX, ex, f), lerp(elbY, ey, f));
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Glass info card
+    if (boxP > 0.01) {
+      ctx.font = `800 ${16.5 * U}px ${FONT}`;
+      const tw = ctx.measureText(c.title).width;
+      ctx.font = `600 ${13 * U}px ${FONT}`;
+      const sw = c.sub ? ctx.measureText(c.sub).width : 0;
+      const padX = 14 * U;
+      const cw = Math.max(tw, sw) + padX * 2;
+      const ch = c.sub ? 48 * U : 32 * U;
+      const alignRight = dx < 0;
+      const bx = Math.max(18 * U, Math.min(W - cw - 18 * U, alignRight ? ex - cw : ex));
+      const by = Math.max(18 * U, Math.min(H - ch - 18 * U, ey - ch / 2));
+
+      ctx.globalAlpha = fade * boxP;
+      ctx.fillStyle = 'rgba(7, 12, 22, 0.88)';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.4 * U;
+      ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      ctx.shadowBlur = 16 * U;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, cw, ch, 6 * U);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.stroke();
+
+      // Side accent bar facing the leader
+      ctx.fillStyle = col;
+      ctx.fillRect(alignRight ? bx + cw - 4 * U : bx, by + 3 * U, 4 * U, ch - 6 * U);
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 ${16.5 * U}px ${FONT}`;
+      ctx.fillText(c.title, bx + padX - (alignRight ? 2 * U : 0), c.sub ? by + 15.5 * U : by + ch / 2);
+
+      if (c.sub) {
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.92)';
+        ctx.font = `600 ${13 * U}px ${FONT}`;
+        ctx.fillText(c.sub, bx + padX - (alignRight ? 2 * U : 0), by + 34 * U);
+      }
+    }
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 // Screen position of a [lon, lat] under the current flat camera (the war layer anchors everything to the map).

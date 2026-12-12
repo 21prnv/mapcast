@@ -105,7 +105,9 @@ async function synthesizeViaOpenRouter(key, model, voice, style, text, outWav) {
   });
   if (!res.ok) {
     const errBody = await res.text().catch(() => '');
-    throw new Error(`OpenRouter TTS (${model}) failed (HTTP ${res.status}): ${errBody.slice(0, 350)}`);
+    const err = new Error(`OpenRouter TTS (${model}) failed (HTTP ${res.status}): ${errBody.slice(0, 350)}`);
+    err.status = res.status;
+    throw err;
   }
   const contentType = res.headers.get('content-type') || 'audio/wav';
   const buf = Buffer.from(await res.arrayBuffer());
@@ -134,7 +136,9 @@ async function synthesizeViaGoogle(key, model, voice, style, text, outWav) {
   });
   if (!res.ok) {
     const errBody = await res.text().catch(() => '');
-    throw new Error(`Google AI Studio TTS (${model}) failed (HTTP ${res.status}): ${errBody.slice(0, 350)}`);
+    const err = new Error(`Google AI Studio TTS (${model}) failed (HTTP ${res.status}): ${errBody.slice(0, 350)}`);
+    err.status = res.status;
+    throw err;
   }
   const data = await res.json();
   const part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
@@ -143,10 +147,26 @@ async function synthesizeViaGoogle(key, model, voice, style, text, outWav) {
   return decodeAudioToWav(raw, part.inlineData.mimeType || 'audio/L16;rate=24000', outWav);
 }
 
-async function synthesizeSegment(cfg, model, voice, style, text, outWav) {
-  return cfg.provider === 'openrouter'
-    ? synthesizeViaOpenRouter(cfg.key, model, voice, style, text, outWav)
-    : synthesizeViaGoogle(cfg.key, model, voice, style, text, outWav);
+export async function synthesizeSegment(cfg, model, voice, style, text, outWav) {
+  const fallbacks = cfg.provider === 'openrouter'
+    ? ['google/gemini-3.8-flash-lite-tts', 'google/gemini-2.5-flash-tts']
+    : ['gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
+  const candidates = [model, ...fallbacks].filter((m, i, all) => m && all.indexOf(m) === i);
+  const run = (m) => (cfg.provider === 'openrouter'
+    ? synthesizeViaOpenRouter(cfg.key, m, voice, style, text, outWav)
+    : synthesizeViaGoogle(cfg.key, m, voice, style, text, outWav));
+
+  for (let i = 0; i < candidates.length; i++) {
+    try {
+      return await run(candidates[i]);
+    } catch (err) {
+      if (err?.status === 429 && i + 1 < candidates.length) {
+        console.warn(`warning: ${candidates[i]} returned HTTP 429; falling back to ${candidates[i + 1]}`);
+        continue;
+      }
+      throw err;
+    }
+  }
 }
 
 export function detectSilences(wavPath, noiseDb = -34, minDur = 0.45) {

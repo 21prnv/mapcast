@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chooseSplitBoundaries, detectSilences, toSpokenText } from '../scripts/tts-gemini.mjs';
+import { chooseSplitBoundaries, detectSilences, synthesizeSegment, toSpokenText } from '../scripts/tts-gemini.mjs';
 
 test('toSpokenText formats acronyms, percentages, and decimals cleanly for speech', () => {
   const out = toSpokenText('Nearly 80% squeeze to 2.8 km past INS Baaz while Su-30MKIs watch the LAC.');
@@ -57,6 +58,39 @@ test('detectSilences splits synthetic multi-cue WAV cleanly with zero API calls'
     assert.ok(spans[0][1] > 1.2 && spans[0][1] < 2.1);
     assert.ok(spans[1][1] > 3.5 && spans[1][1] < 4.4);
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('synthesizeSegment falls back from 429 primary model to gemini-3.8-flash-lite-tts', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mapcast-tts-429-'));
+  const origFetch = globalThis.fetch;
+  try {
+    const sampleWav = join(dir, 'sample.wav');
+    const outWav = join(dir, 'out.wav');
+    execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.4', sampleWav]);
+    const wavBytes = readFileSync(sampleWav);
+    const tried = [];
+    globalThis.fetch = async (_url, opts) => {
+      const body = JSON.parse(opts.body);
+      tried.push(body.model);
+      if (tried.length === 1) {
+        return new Response('rate limited', { status: 429 });
+      }
+      return new Response(wavBytes, { status: 200, headers: { 'content-type': 'audio/wav' } });
+    };
+    const dur = await synthesizeSegment(
+      { provider: 'openrouter', key: 'dummy-test-key' },
+      'google/gemini-3.8-flash-tts',
+      'Charon',
+      'Narrator style',
+      'Test line.',
+      outWav,
+    );
+    assert.deepEqual(tried, ['google/gemini-3.8-flash-tts', 'google/gemini-3.8-flash-lite-tts']);
+    assert.ok(dur > 0.3 && dur < 0.5);
+  } finally {
+    globalThis.fetch = origFetch;
     rmSync(dir, { recursive: true, force: true });
   }
 });
